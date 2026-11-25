@@ -60,7 +60,7 @@ export const RSS_PRESET_CATEGORIES: RssPresetCategory[] = [
       {
         id: 'hacker-news',
         name: 'Hacker News (Frontpage)',
-        url: 'https://news.ycombinator.com/rss',
+        url: 'https://hnrss.org/frontpage',
         folder: 'IT и Разработка',
         enabled: false,
         color: '#f97316',
