@@ -566,6 +566,16 @@ export const widgetFields: LocaleShape<typeof ruWidgetFields> = {
           habits: 'Habits',
         },
       },
+      viewMode: {
+        label: 'Task view mode',
+        help: 'List, Kanban board, due date timeline, or compact list',
+        options: {
+          list: 'List',
+          kanban: 'Kanban board',
+          timeline: 'By due date',
+          compact: 'Compact list',
+        },
+      },
       sortBy: {
         label: 'Sort tasks',
         help: 'Order of tasks in the list',

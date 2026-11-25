@@ -28,6 +28,16 @@ export const STORAGE_KEYS = {
   LEGACY_WIDGET_CONTENT_ARCHIVE: 'dashflow_legacy_widget_content_archive',
   /** Данные виджета Todo */
   TODO_ITEMS: 'dashflow_widget_todo_items',
+  /** Подключения внешних трекеров задач (Linear, Jira, Notion, Trello, Asana, YouGile) */
+  TASK_PROVIDERS: 'dashflow_task_providers',
+  /** Кеш задач, синхронизированных из внешних трекеров */
+  TASK_PROVIDERS_CACHE: 'dashflow_task_providers_cache',
+  /** Подключённые календари (Google Calendar, Apple iCloud, iCal) */
+  CALENDAR_SOURCES: 'dashflow_calendar_sources',
+  /** Локальные и внешние уведомления (Центр уведомлений / OpenStream Nexus) */
+  NOTIFICATIONS_STORE: 'dashflow_notifications_store',
+  /** Настройки транспорта уведомлений (webhook / websocket / sse / hub) */
+  NOTIFICATIONS_TRANSPORT: 'dashflow_notifications_transport',
   /** Данные трекера привычек */
   HABIT_ITEMS: 'dashflow_widget_habit_items',
   /** Данные виджета Заметок */

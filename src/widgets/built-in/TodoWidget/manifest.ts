@@ -30,6 +30,20 @@ export const todoManifest: WidgetDefinition<TodoSettings> = {
       ],
     },
     {
+      key: 'viewMode',
+      labelKey: 'widgetFields.todo.viewMode.label',
+      type: 'select',
+      defaultValue: 'list',
+      section: 'appearance',
+      helperText: 'widgetFields.todo.viewMode.help',
+      options: [
+        { labelKey: 'widgetFields.todo.viewMode.options.list', value: 'list' },
+        { labelKey: 'widgetFields.todo.viewMode.options.kanban', value: 'kanban' },
+        { labelKey: 'widgetFields.todo.viewMode.options.timeline', value: 'timeline' },
+        { labelKey: 'widgetFields.todo.viewMode.options.compact', value: 'compact' },
+      ],
+    },
+    {
       key: 'sortBy',
       labelKey: 'widgetFields.todo.sortBy.label',
       type: 'select',

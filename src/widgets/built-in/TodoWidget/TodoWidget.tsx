@@ -1,21 +1,55 @@
 import React, { useState, useEffect, useId, useMemo, useCallback } from 'react';
 import { t, useI18nStore, useTranslation, type SupportedLanguage } from '@/core/i18n';
-import { Plus, Trash2, CheckCircle2, Circle, CheckCheck, Flame, Calendar, CheckSquare, ExternalLink } from 'lucide-react';
+import {
+  Plus,
+  Trash2,
+  CheckCheck,
+  Flame,
+  Calendar,
+  CheckSquare,
+  List,
+  Columns3,
+  CalendarClock,
+  AlignJustify,
+  Plug,
+  RefreshCw,
+} from 'lucide-react';
 import type { WidgetProps } from '@/core/widget';
 import { StorageAdapter } from '@/core/storage/StorageAdapter';
 import { STORAGE_KEYS } from '@/core/storage/keys';
 import { Button, Badge } from '@/ui/primitives';
 import { EmptyState, ErrorState, Skeleton } from '@/ui/feedback';
 import { cn } from '@/ui/lib/cn';
-import type { TodoItem, TodoPriority, TodoFilter, TodoSettings, HabitItem, TodoTab } from './types';
+import type {
+  TodoItem,
+  TodoPriority,
+  TodoFilter,
+  TodoSettings,
+  HabitItem,
+  TodoTab,
+  TodoViewMode,
+  TodoSourceFilter,
+} from './types';
 import { runLogged } from '@/core/observability';
 import { toLocalDateKey } from '@/core/datetime';
-import { isSafeHttpUrl } from '@/core/network/url';
 import { itemRepository, useItems, type ItemDraft, type Item } from '@/core/items';
 import { commandBus } from '@/core/commands';
 import { deleteManyWithUndo, dispatchWithUndoToast } from '@/features/commands/undo';
 import { legacyLabels } from '@/features/settings/backupFile';
 import { createSeeds, isFirstUseOf, useInstanceTarget } from '@/features/workspace/bindings';
+import {
+  loadCachedExternalTasks,
+  loadTaskConnections,
+  saveTaskConnections,
+  syncAllTaskConnections,
+  TASK_PROVIDER_LIST,
+  updateExternalTaskStatus,
+  type ExternalTask,
+  type TaskProviderConnection,
+  type UnifiedTaskStatus,
+} from '@/core/tasks/providers';
+import { TaskViews } from './TaskViews';
+import { TaskIntegrationsPanel } from './TaskIntegrationsPanel';
 
 /**
  * Записи хранятся как Item на доске экземпляра виджета, изменения идут через
@@ -44,14 +78,38 @@ async function createTaskBoard(): Promise<string> {
   return board.id;
 }
 
-const toTodo = (item: Item): TodoItem => ({
-  id: item.id,
-  kind: item.kind,
-  text: item.title,
-  url: item.url,
-  completed: item.status === 'done',
-  priority: item.priority ?? 'medium',
-  createdAt: Date.parse(item.createdAt),
+const toTodo = (item: Item): TodoItem => {
+  const status: UnifiedTaskStatus =
+    item.status === 'done' ? 'done' : item.status === 'doing' ? 'doing' : 'todo';
+  return {
+    id: item.id,
+    kind: item.kind,
+    text: item.title,
+    url: item.url,
+    completed: status === 'done',
+    status,
+    priority: item.priority ?? 'medium',
+    createdAt: Date.parse(item.createdAt),
+    dueAt: item.dueAt,
+    source: 'local',
+  };
+};
+
+const externalToTodo = (task: ExternalTask): TodoItem => ({
+  id: task.id,
+  kind: 'task',
+  text: task.title,
+  url: task.url,
+  completed: task.status === 'done',
+  status: task.status,
+  priority: task.priority,
+  createdAt: task.updatedAt ? Date.parse(task.updatedAt) : undefined,
+  dueAt: task.dueAt,
+  source: task.provider,
+  sourceLabel: task.sourceLabel,
+  externalId: task.externalId,
+  connectionId: task.connectionId,
+  project: task.project,
 });
 
 const createDefaultHabits = (lang: SupportedLanguage): HabitItem[] => [
@@ -114,6 +172,14 @@ export const TodoWidget: React.FC<WidgetProps<TodoSettings>> = ({
   onUpdateSettings,
 }) => {
   const [activeTab, setActiveTab] = useState<TodoTab>(settings?.defaultTab || 'todos');
+  const [viewMode, setViewMode] = useState<TodoViewMode>(settings?.viewMode || 'list');
+  const [sourceFilter, setSourceFilter] = useState<TodoSourceFilter>(
+    settings?.sourceFilter || 'all',
+  );
+  const [connections, setConnections] = useState<TaskProviderConnection[]>([]);
+  const [externalTasks, setExternalTasks] = useState<ExternalTask[]>([]);
+  const [syncing, setSyncing] = useState(false);
+  const [showIntegrations, setShowIntegrations] = useState(false);
   const [habits, setHabits] = useState<HabitItem[]>([]);
   const [input, setInput] = useState('');
   const [priority, setPriority] = useState<TodoPriority>(settings?.defaultPriority || 'medium');
@@ -129,6 +195,36 @@ export const TodoWidget: React.FC<WidgetProps<TodoSettings>> = ({
       setActiveTab(settings.defaultTab);
     }
   }, [settings?.defaultTab]);
+
+  useEffect(() => {
+    if (settings?.viewMode) {
+      setViewMode(settings.viewMode);
+    }
+  }, [settings?.viewMode]);
+
+  useEffect(() => {
+    if (settings?.sourceFilter) {
+      setSourceFilter(settings.sourceFilter);
+    }
+  }, [settings?.sourceFilter]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadProviders = async () => {
+      const [conns, cached] = await Promise.all([
+        loadTaskConnections(),
+        loadCachedExternalTasks(),
+      ]);
+      if (!cancelled) {
+        setConnections(conns);
+        setExternalTasks(cached);
+      }
+    };
+    runLogged(loadProviders(), 'storage', { widget: 'todo' });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (settings?.defaultPriority) {
@@ -148,9 +244,41 @@ export const TodoWidget: React.FC<WidgetProps<TodoSettings>> = ({
   const board = useInstanceTarget(instanceId, 'boardId', createTaskBoard);
   const taskQuery = useMemo(() => ({ boardId: board.id ?? '' }), [board.id]);
   const tasks = useItems(itemRepository, taskQuery, { enabled: board.id !== null });
-  const todos = useMemo(
+  const localTodos = useMemo(
     () => tasks.items.filter((item) => item.status !== 'inbox').map(toTodo),
     [tasks.items],
+  );
+  const externalTodos = useMemo(() => externalTasks.map(externalToTodo), [externalTasks]);
+  const todos = useMemo(() => [...localTodos, ...externalTodos], [localTodos, externalTodos]);
+
+  const handleSyncExternal = useCallback(
+    async (list: TaskProviderConnection[] = connections) => {
+      if (list.every((c) => !c.enabled)) {
+        setExternalTasks([]);
+        return;
+      }
+      setSyncing(true);
+      try {
+        const res = await syncAllTaskConnections(list);
+        setExternalTasks(res.tasks);
+        setConnections(res.connections);
+      } finally {
+        setSyncing(false);
+      }
+    },
+    [connections],
+  );
+
+  const handleSaveConnections = useCallback(
+    (next: TaskProviderConnection[]) => {
+      setConnections(next);
+      runLogged(
+        saveTaskConnections(next).then(() => handleSyncExternal(next)),
+        'storage',
+        { widget: 'todo' },
+      );
+    },
+    [handleSyncExternal],
   );
 
   useEffect(() => {
@@ -215,8 +343,32 @@ export const TodoWidget: React.FC<WidgetProps<TodoSettings>> = ({
     setInput('');
   };
 
+  const handleChangeStatus = useCallback(
+    (todo: TodoItem, nextStatus: UnifiedTaskStatus) => {
+      if (todo.source && todo.source !== 'local') {
+        setExternalTasks((prev) =>
+          prev.map((t) => (t.id === todo.id ? { ...t, status: nextStatus } : t)),
+        );
+        const match = externalTasks.find((t) => t.id === todo.id);
+        if (match) {
+          run(updateExternalTaskStatus(connections, match, nextStatus));
+        }
+        return;
+      }
+      if (nextStatus === 'done' || todo.status === 'done') {
+        run(commandBus.dispatch('item.complete', { id: todo.id, done: nextStatus === 'done' }));
+        if (nextStatus === 'doing') {
+          run(commandBus.dispatch('item.update', { id: todo.id, patch: { status: 'doing' } }));
+        }
+      } else {
+        run(commandBus.dispatch('item.update', { id: todo.id, patch: { status: nextStatus } }));
+      }
+    },
+    [connections, externalTasks, run],
+  );
+
   const toggleTodo = (todo: TodoItem) => {
-    run(commandBus.dispatch('item.complete', { id: todo.id, done: !todo.completed }));
+    handleChangeStatus(todo, todo.completed ? 'todo' : 'done');
   };
 
   const toggleHabitDay = (habitId: string, dateStr: string) => {
@@ -243,7 +395,7 @@ export const TodoWidget: React.FC<WidgetProps<TodoSettings>> = ({
   };
 
   const clearCompleted = () => {
-    run(deleteManyWithUndo(todos.filter((todo) => todo.completed).map((todo) => todo.id)));
+    run(deleteManyWithUndo(localTodos.filter((todo) => todo.completed).map((todo) => todo.id)));
   };
 
   const completedCount = todos.filter((t) => t.completed).length;
@@ -253,6 +405,10 @@ export const TodoWidget: React.FC<WidgetProps<TodoSettings>> = ({
   const density = settings?.density || 'comfortable';
 
   let filteredTodos = todos.filter((todo) => {
+    if (sourceFilter === 'local' && todo.source && todo.source !== 'local') return false;
+    if (sourceFilter !== 'all' && sourceFilter !== 'local' && todo.source !== sourceFilter) {
+      return false;
+    }
     if (hideCompleted && todo.completed) return false;
     if (activeFilter === 'active') return !todo.completed;
     if (activeFilter === 'completed') return todo.completed;
@@ -269,12 +425,6 @@ export const TodoWidget: React.FC<WidgetProps<TodoSettings>> = ({
     }
     return (b.createdAt || 0) - (a.createdAt || 0);
   });
-
-  const priorityColorClass = {
-    low: 'text-info',
-    medium: 'text-warning',
-    high: 'text-danger',
-  };
 
   return (
     <div className="flex flex-col h-full gap-3 p-3 select-none">
@@ -323,10 +473,37 @@ export const TodoWidget: React.FC<WidgetProps<TodoSettings>> = ({
         </div>
 
         {activeTab === 'todos' && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <Badge variant="glass">
               {completedCount}/{todos.length}
             </Badge>
+            {connections.some((c) => c.enabled) && (
+              <button
+                type="button"
+                onClick={() => void handleSyncExternal()}
+                disabled={syncing}
+                title={tr('todo.syncNow')}
+                aria-label={tr('todo.syncNow')}
+                className="text-fg-muted hover:text-primary transition-colors cursor-pointer p-1 disabled:opacity-50"
+              >
+                <RefreshCw className={cn('w-4 h-4', syncing && 'animate-spin text-primary')} />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowIntegrations((prev) => !prev)}
+              title={tr('todo.integrations')}
+              aria-label={tr('todo.integrations')}
+              aria-pressed={showIntegrations}
+              className={cn(
+                'transition-colors cursor-pointer p-1 rounded-sm',
+                showIntegrations || connections.some((c) => c.enabled)
+                  ? 'text-primary bg-surface-hover'
+                  : 'text-fg-muted hover:text-fg',
+              )}
+            >
+              <Plug className="w-4 h-4" />
+            </button>
             {completedCount > 0 && (
               <button
                 type="button"
@@ -341,6 +518,80 @@ export const TodoWidget: React.FC<WidgetProps<TodoSettings>> = ({
           </div>
         )}
       </div>
+
+      {/* Панель переключения видов (Список / Канбан / По срокам / Компакт) и источника */}
+      {activeTab === 'todos' && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="group"
+            aria-label={tr('widgetFields.todo.viewMode.label')}
+            className="flex items-center gap-1 bg-surface/50 p-1 rounded-sm border border-line"
+          >
+            {(
+              [
+                { id: 'list', icon: List },
+                { id: 'kanban', icon: Columns3 },
+                { id: 'timeline', icon: CalendarClock },
+                { id: 'compact', icon: AlignJustify },
+              ] as const
+            ).map(({ id, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                title={tr(`todo.views.${id}`)}
+                aria-label={tr(`todo.views.${id}`)}
+                aria-pressed={viewMode === id}
+                onClick={() => {
+                  setViewMode(id);
+                  onUpdateSettings?.({ viewMode: id });
+                }}
+                className={cn(
+                  'p-1 rounded-xs text-xs transition-colors cursor-pointer',
+                  viewMode === id
+                    ? 'bg-primary text-primary-fg'
+                    : 'text-fg-muted hover:text-fg hover:bg-surface-hover',
+                )}
+              >
+                <Icon className="w-3 h-3" />
+              </button>
+            ))}
+          </div>
+
+          {connections.some((c) => c.enabled) && (
+            <select
+              aria-label={tr('todo.sources.all')}
+              value={sourceFilter}
+              onChange={(e) => {
+                const next = e.target.value as TodoSourceFilter;
+                setSourceFilter(next);
+                onUpdateSettings?.({ sourceFilter: next });
+              }}
+              className="bg-surface text-xs text-fg border border-line rounded-sm px-2 py-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
+              <option value="all">{tr('todo.sources.all')}</option>
+              <option value="local">{tr('todo.sources.local')}</option>
+              {TASK_PROVIDER_LIST.filter((p) =>
+                connections.some((c) => c.enabled && c.provider === p.id),
+              ).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
+
+      {/* Панель подключения внешних трекеров */}
+      {activeTab === 'todos' && showIntegrations && (
+        <TaskIntegrationsPanel
+          connections={connections}
+          syncing={syncing}
+          onSaveConnections={handleSaveConnections}
+          onSyncNow={() => void handleSyncExternal()}
+          onClose={() => setShowIntegrations(false)}
+        />
+      )}
 
       {/* Индикатор прогресса выполнения задач */}
       {showProgress && activeTab === 'todos' && todos.length > 0 && (
@@ -415,65 +666,14 @@ export const TodoWidget: React.FC<WidgetProps<TodoSettings>> = ({
                 description={tr('todo.allDoneHint')}
               />
             ) : (
-              filteredTodos.map((todo) => (
-                <div
-                  key={todo.id}
-                  data-search-item={todo.id}
-                  tabIndex={-1}
-                  className={cn(
-                    'group flex items-center justify-between bg-surface/60 hover:bg-surface border border-line hover:border-line-hover transition-all',
-                    density === 'compact' ? 'py-1.5 px-2.5 rounded-lg' : 'p-2.5 rounded-xl',
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={() => toggleTodo(todo)}
-                    aria-label={tr('todo.toggleTask', { text: todo.text })}
-                    className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
-                  >
-                    {todo.completed ? (
-                      <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
-                    ) : (
-                      <Circle className={cn('w-4 h-4 shrink-0', priorityColorClass[todo.priority])} />
-                    )}
-                    <span className="flex min-w-0 flex-col items-start">
-                      <span
-                        className={cn(
-                          'max-w-full truncate text-xs font-medium',
-                          todo.completed ? 'text-fg-muted line-through' : 'text-fg',
-                        )}
-                      >
-                        {todo.text}
-                      </span>
-                      {todo.kind !== 'task' && (
-                        <span className="text-xs text-fg-muted">
-                          {tr(`commandPalette.kinds.${todo.kind}`)}
-                        </span>
-                      )}
-                    </span>
-                  </button>
-
-                  {todo.kind !== 'task' && todo.url && isSafeHttpUrl(todo.url) && (
-                    <a
-                      href={todo.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={tr('todo.openMaterial', { title: todo.text })}
-                      className="grid size-11 shrink-0 place-items-center rounded-lg text-fg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
-                    >
-                      <ExternalLink aria-hidden="true" className="size-4" />
-                    </a>
-                  )}
-                  <button
-                    type="button"
-                    aria-label={tr('todo.deleteTask', { text: todo.text })}
-                    onClick={() => deleteTodo(todo.id)}
-                    className="opacity-0 group-hover:opacity-100 p-1 text-fg-dim hover:text-danger rounded transition-opacity cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))
+              <TaskViews
+                todos={filteredTodos}
+                viewMode={viewMode}
+                density={density}
+                onToggle={toggleTodo}
+                onChangeStatus={handleChangeStatus}
+                onDelete={(todo) => deleteTodo(todo.id)}
+              />
             )}
           </div>
 
