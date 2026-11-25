@@ -6,6 +6,8 @@ import { Modal } from '@/ui/overlays';
 import { Button, Input } from '@/ui/primitives';
 import { setCalendarConnection } from './calendarConnection';
 
+type CalendarPreset = 'google' | 'apple' | 'custom';
+
 export function AgendaConnectionDialog({
   connected,
   onClose,
@@ -14,6 +16,7 @@ export function AgendaConnectionDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const [preset, setPreset] = useState<CalendarPreset>('google');
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<TranslationKey>();
@@ -62,6 +65,21 @@ export function AgendaConnectionDialog({
       maxWidth="sm"
     >
       <form className="space-y-3" onSubmit={(event) => void connect(event)}>
+        <div className="flex flex-wrap gap-1" role="group" aria-label={t('agenda.providerLabel')}>
+          {(['google', 'apple', 'custom'] as const).map((item) => (
+            <Button
+              key={item}
+              type="button"
+              size="sm"
+              variant={preset === item ? 'secondary' : 'ghost'}
+              aria-pressed={preset === item}
+              onClick={() => setPreset(item)}
+            >
+              {t(`agenda.providers.${item}`)}
+            </Button>
+          ))}
+        </div>
+        <p className="text-xs text-fg-muted">{t(`agenda.providerHints.${preset}`)}</p>
         <Input
           label={t('agenda.url')}
           type="password"

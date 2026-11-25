@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react';
-import { Calendar, CalendarCog, RefreshCw } from 'lucide-react';
+import { useMemo, useState, type FormEvent } from 'react';
+import { Calendar, CalendarCog, LayoutGrid, List, Plus, RefreshCw } from 'lucide-react';
 import { parseIcalendar, type CalendarEvent } from '@/core/calendar/ical';
+import { commandBus } from '@/core/commands';
 import { useNow } from '@/core/datetime/useNow';
 import { useTranslation } from '@/core/i18n';
 import { itemRepository, useItems } from '@/core/items';
+import { runLogged } from '@/core/observability';
 import { EmptyState, ErrorState, Spinner } from '@/ui/feedback';
 import { Button } from '@/ui/primitives';
 import { AgendaConnectionDialog } from './AgendaConnectionDialog';
 import { AgendaDayList } from './AgendaDayList';
+import { AgendaDayTimeline, AgendaWeekGrid } from './AgendaScheduleView';
 import { getAgendaDays, listAgendaEntries } from './agendaDays';
 import { useCalendarConnection } from './calendarConnection';
 import { useHubCalendar } from './useHubCalendar';
@@ -44,7 +47,36 @@ export function AgendaWidget() {
   const { t } = useTranslation();
   const now = useNow(60_000);
   const [week, setWeek] = useState(false);
+  const [scheduleView, setScheduleView] = useState<'list' | 'grid'>('list');
+  const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [quickTitle, setQuickTitle] = useState('');
+  const [quickTime, setQuickTime] = useState(() => {
+    const d = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(Math.min(23, d.getHours() + 1))}:00`;
+  });
   const [showCalendar, setShowCalendar] = useState(false);
+
+  const handleQuickAdd = (event: FormEvent) => {
+    event.preventDefault();
+    const title = quickTitle.trim();
+    if (!title) return;
+    const parsed = Date.parse(quickTime);
+    const iso = Number.isNaN(parsed) ? new Date().toISOString() : new Date(parsed).toISOString();
+    runLogged(
+      commandBus.dispatch('item.create', {
+        kind: 'task',
+        title,
+        status: 'todo',
+        dueAt: iso,
+        remindAt: iso,
+      }),
+      'storage',
+      { widget: 'agenda' },
+    );
+    setQuickTitle('');
+    setShowQuickAdd(false);
+  };
   const { items, loading, error, reload } = useItems(itemRepository);
   const connection = useCalendarConnection();
   const hubCalendar = useHubCalendar(!connection.connected);
@@ -103,6 +135,28 @@ export function AgendaWidget() {
           </Button>
         </div>
         <div className="ms-auto flex flex-wrap items-center gap-1">
+          <Button
+            size="icon"
+            variant={scheduleView === 'grid' ? 'secondary' : 'ghost'}
+            aria-label={scheduleView === 'grid' ? t('agenda.viewList') : t('agenda.viewGrid')}
+            aria-pressed={scheduleView === 'grid'}
+            onClick={() => setScheduleView((v) => (v === 'list' ? 'grid' : 'list'))}
+            icon={
+              scheduleView === 'grid' ? (
+                <List aria-hidden="true" size={16} />
+              ) : (
+                <LayoutGrid aria-hidden="true" size={16} />
+              )
+            }
+          />
+          <Button
+            size="icon"
+            variant={showQuickAdd ? 'secondary' : 'ghost'}
+            aria-label={t('agenda.quickAdd')}
+            aria-pressed={showQuickAdd}
+            onClick={() => setShowQuickAdd((prev) => !prev)}
+            icon={<Plus aria-hidden="true" size={16} />}
+          />
           {connection.connected && (
             <Button
               size="icon"
@@ -123,6 +177,30 @@ export function AgendaWidget() {
           />
         </div>
       </div>
+      {showQuickAdd && (
+        <form
+          onSubmit={handleQuickAdd}
+          className="flex flex-wrap items-center gap-2 p-2 rounded-sm bg-surface border border-line shrink-0"
+        >
+          <input
+            type="text"
+            value={quickTitle}
+            onChange={(e) => setQuickTitle(e.target.value)}
+            placeholder={t('agenda.quickAddPlaceholder')}
+            className="flex-1 min-w-32 bg-canvas text-xs text-fg border border-line rounded-sm px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            autoFocus
+          />
+          <input
+            type="datetime-local"
+            value={quickTime}
+            onChange={(e) => setQuickTime(e.target.value)}
+            className="bg-canvas text-xs text-fg border border-line rounded-sm px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          />
+          <Button size="sm" variant="primary" type="submit" disabled={!quickTitle.trim()}>
+            {t('agenda.quickAddSave')}
+          </Button>
+        </form>
+      )}
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pe-1">
         <AgendaCalendarStatus connection={connection} />
         {hubCalendar && (
@@ -143,16 +221,28 @@ export function AgendaWidget() {
             {t('agenda.truncated')}
           </p>
         )}
-        {showEmpty && (
-          <EmptyState
-            title={t('agenda.empty')}
-            description={t('agenda.emptyHint')}
-            icon={<Calendar aria-hidden="true" size={24} />}
-          />
+        {scheduleView === 'grid' ? (
+          week ? (
+            <AgendaWeekGrid days={days} entries={entries} todayStart={today} />
+          ) : (
+            days[0] && (
+              <AgendaDayTimeline day={days[0]} entries={entries} nowMs={now.getTime()} />
+            )
+          )
+        ) : (
+          <>
+            {showEmpty && (
+              <EmptyState
+                title={t('agenda.empty')}
+                description={t('agenda.emptyHint')}
+                icon={<Calendar aria-hidden="true" size={24} />}
+              />
+            )}
+            {days.map((day) => (
+              <AgendaDayList key={day.start} day={day} entries={entries} />
+            ))}
+          </>
         )}
-        {days.map((day) => (
-          <AgendaDayList key={day.start} day={day} entries={entries} />
-        ))}
       </div>
       {showCalendar && (
         <AgendaConnectionDialog

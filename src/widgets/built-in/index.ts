@@ -12,3 +12,5 @@ export * from './QuotesWidget';
 export * from './SystemMonitorWidget';
 export * from './RssWidget';
 export * from './NexusChatWidget';
+export * from './RemindersWidget';
+export * from './NotificationsWidget';

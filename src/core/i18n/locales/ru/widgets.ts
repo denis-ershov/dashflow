@@ -653,6 +653,35 @@ export const widgets = {
   clock: {
     label: 'Часы',
   },
+  notifications: {
+    filters: {
+      all: 'Все',
+      unread: 'Новые',
+      nexus: 'Nexus',
+    },
+    testDemo: 'Добавить тестовое уведомление',
+    markAllRead: 'Отметить все прочитанными',
+    transportTitle: 'Подключение OpenStream Nexus',
+    tokenPlaceholder: 'Токен доступа (необязательно)',
+    invalidEndpoint: 'Укажите корректный URL (https:// или wss://).',
+    emptyTitle: 'Уведомлений нет',
+    emptyHint: 'Сюда будут приходить события из OpenStream Nexus и системы.',
+    demoTitle: 'OpenStream Nexus · Тестовое событие',
+    demoBody: 'Канал уведомлений готов к подключению через WebSocket или Webhook.',
+    modes: {
+      none: 'Локальный режим',
+      websocket: 'WebSocket (wss://)',
+      webhook: 'Webhook (https://)',
+      sse: 'SSE поток',
+      hub: 'DashFlow Hub',
+    },
+    status: {
+      idle: 'Локально',
+      configured: 'Настроено',
+      connected: 'Подключено',
+      error: 'Ошибка URL',
+    },
+  },
   nexusChat: {
     regionLabel: 'Быстрый чат Nexus Chat',
     messagesLabel: 'История сообщений',

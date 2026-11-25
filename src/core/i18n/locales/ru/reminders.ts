@@ -9,4 +9,18 @@ export const reminders = {
   actionError: 'Не удалось изменить напоминание',
   notificationPrompt: 'При сохранении браузер предложит включить системные уведомления.',
   back: 'На дашборд',
+  tabs: {
+    upcoming: 'Предстоящие',
+    overdue: 'Просроченные',
+    done: 'Готовые',
+  },
+  connectCalendar: 'Подключить Google / Apple Calendar',
+  addPlaceholder: 'Новое напоминание...',
+  add: 'Добавить напоминание',
+  when: 'Дата и время напоминания',
+  emptyList: 'Напоминаний нет',
+  emptyListHint: 'Добавьте напоминание или подключите Google / Apple Calendar.',
+  snooze15: 'Отложить на 15 минут',
+  calendarEvents: 'Ближайшие события календаря',
+  remindBefore: 'За 15 мин',
 };

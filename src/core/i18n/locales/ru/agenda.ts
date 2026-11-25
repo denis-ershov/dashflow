@@ -27,4 +27,22 @@ export const agenda = {
   allDay: 'Весь день',
   continues: 'Продолжается',
   untitled: 'Событие без названия',
+  viewList: 'Список',
+  viewGrid: 'Расписание',
+  now: 'Сейчас',
+  freeDay: 'Свободно',
+  quickAdd: 'Добавить в расписание',
+  quickAddPlaceholder: 'Встреча или задача...',
+  quickAddSave: 'Добавить',
+  providerLabel: 'Провайдер календаря',
+  providers: {
+    google: 'Google Calendar',
+    apple: 'Apple iCloud',
+    custom: 'Другой iCal (.ics)',
+  },
+  providerHints: {
+    google: 'Google Календарь → Настройки календаря → Закрытый адрес в формате iCal (.ics).',
+    apple: 'iCloud Календарь → Поделиться календарём → скопируйте ссылку webcal:// (автоматически конвертируется в HTTPS).',
+    custom: 'Вставьте прямую HTTPS- или webcal:// ссылку на календарь в формате iCalendar (.ics).',
+  },
 };

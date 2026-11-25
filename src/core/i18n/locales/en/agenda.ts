@@ -25,4 +25,22 @@ export const agenda = {
   allDay: 'All day',
   continues: 'Continues',
   untitled: 'Untitled event',
+  viewList: 'List',
+  viewGrid: 'Schedule',
+  now: 'Now',
+  freeDay: 'Free',
+  quickAdd: 'Add to schedule',
+  quickAddPlaceholder: 'Meeting or task...',
+  quickAddSave: 'Add',
+  providerLabel: 'Calendar provider',
+  providers: {
+    google: 'Google Calendar',
+    apple: 'Apple iCloud',
+    custom: 'Other iCal (.ics)',
+  },
+  providerHints: {
+    google: 'Google Calendar → Calendar settings → Secret address in iCal format (.ics).',
+    apple: 'iCloud Calendar → Share Calendar → copy the webcal:// link (automatically converted to HTTPS).',
+    custom: 'Paste a direct HTTPS or webcal:// iCalendar (.ics) subscription link.',
+  },
 };

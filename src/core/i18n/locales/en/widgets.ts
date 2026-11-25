@@ -653,6 +653,35 @@ export const widgets: LocaleShape<typeof ruWidgets> = {
   clock: {
     label: 'Clock',
   },
+  notifications: {
+    filters: {
+      all: 'All',
+      unread: 'Unread',
+      nexus: 'Nexus',
+    },
+    testDemo: 'Add test notification',
+    markAllRead: 'Mark all as read',
+    transportTitle: 'OpenStream Nexus connection',
+    tokenPlaceholder: 'Access token (optional)',
+    invalidEndpoint: 'Enter a valid URL (https:// or wss://).',
+    emptyTitle: 'No notifications',
+    emptyHint: 'Events from OpenStream Nexus and the system will appear here.',
+    demoTitle: 'OpenStream Nexus · Test event',
+    demoBody: 'Notification channel is ready for WebSocket or Webhook integration.',
+    modes: {
+      none: 'Local mode',
+      websocket: 'WebSocket (wss://)',
+      webhook: 'Webhook (https://)',
+      sse: 'SSE stream',
+      hub: 'DashFlow Hub',
+    },
+    status: {
+      idle: 'Local',
+      configured: 'Configured',
+      connected: 'Connected',
+      error: 'Invalid URL',
+    },
+  },
   nexusChat: {
     regionLabel: 'Nexus Chat quick assistant',
     messagesLabel: 'Message history',

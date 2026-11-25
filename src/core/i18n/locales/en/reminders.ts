@@ -9,4 +9,18 @@ export const reminders = {
   actionError: 'Could not update the reminder',
   notificationPrompt: 'When you save, your browser will offer to enable system notifications.',
   back: 'Back to dashboard',
+  tabs: {
+    upcoming: 'Upcoming',
+    overdue: 'Overdue',
+    done: 'Done',
+  },
+  connectCalendar: 'Connect Google / Apple Calendar',
+  addPlaceholder: 'New reminder...',
+  add: 'Add reminder',
+  when: 'Reminder date and time',
+  emptyList: 'No reminders',
+  emptyListHint: 'Create a reminder or connect Google / Apple Calendar.',
+  snooze15: 'Snooze 15 minutes',
+  calendarEvents: 'Upcoming calendar events',
+  remindBefore: '15m before',
 };

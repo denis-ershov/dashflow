@@ -12,8 +12,6 @@ import { GridEngine } from '@/features/dashboard/components/GridEngine';
 import { useCommandPaletteHotkey } from '@/features/dashboard/hooks/useCommandPaletteHotkey';
 import { useSpaceHotkeys } from '@/features/dashboard/hooks/useSpaceHotkeys';
 import { WallpaperBackground } from '@/features/appearance/WallpaperBackground';
-import { HeroSection } from '@/features/hero';
-import { SpeedDialGrid } from '@/features/speedDial/SpeedDialGrid';
 import { FloatingDock, type DockPanel } from '@/features/dock';
 import { useFeatureFlags } from '@/core/featureFlags';
 import { useThemeStore } from '@/core/theme/themeStore';
@@ -60,6 +58,16 @@ const CommandPalette = lazy(() =>
 const AddLinkModal = lazy(() =>
   import('@/features/speedDial/AddLinkModal').then(({ AddLinkModal }) => ({
     default: AddLinkModal,
+  })),
+);
+const SpeedDialGrid = lazy(() =>
+  import('@/features/speedDial/SpeedDialGrid').then(({ SpeedDialGrid }) => ({
+    default: SpeedDialGrid,
+  })),
+);
+const HeroSection = lazy(() =>
+  import('@/features/hero').then(({ HeroSection }) => ({
+    default: HeroSection,
   })),
 );
 const AmbientSoundDrawer = lazy(() =>
@@ -262,16 +270,20 @@ function DashboardContent() {
         {/* Центральная Hero-зона */}
         {showHero && (
           <section className="w-full pt-[var(--density-hero-start)] pb-[var(--density-hero-end)]">
-            <HeroSection
-              settings={heroSettings}
-              onEngineChange={(eng) => updateHeroSettings({ defaultSearchEngine: eng })}
-            />
-            {showSpeedDial && (
-              <SpeedDialGrid
-                links={speedDialLinks}
-                onAddClick={() => setIsAddLinkOpen(true)}
-                onRemoveLink={(id) => deleteDashboardEntity('speedDial.delete', id)}
+            <Suspense fallback={null}>
+              <HeroSection
+                settings={heroSettings}
+                onEngineChange={(eng) => updateHeroSettings({ defaultSearchEngine: eng })}
               />
+            </Suspense>
+            {showSpeedDial && (
+              <Suspense fallback={null}>
+                <SpeedDialGrid
+                  links={speedDialLinks}
+                  onAddClick={() => setIsAddLinkOpen(true)}
+                  onRemoveLink={(id) => deleteDashboardEntity('speedDial.delete', id)}
+                />
+              </Suspense>
             )}
           </section>
         )}

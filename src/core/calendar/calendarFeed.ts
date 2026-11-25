@@ -8,9 +8,10 @@ export type CalendarFeedResult =
   | { status: 'permission' | 'network' | 'timeout' | 'tooLarge' | 'cancelled' };
 
 export function readCalendarUrl(value: string): string | undefined {
-  const input = value.trim();
-  if (input.length > CALENDAR_URL_LIMIT || !isPublicHttpUrl(input)) return;
-  const url = new URL(input);
+  // Apple iCloud Calendar часто отдаёт ссылки со схемой webcal:// — безопасно приводим к https://
+  const normalized = value.trim().replace(/^webcal:\/\//i, 'https://');
+  if (normalized.length > CALENDAR_URL_LIMIT || !isPublicHttpUrl(normalized)) return;
+  const url = new URL(normalized);
   if (
     url.protocol !== 'https:' ||
     !url.hostname.includes('.') ||

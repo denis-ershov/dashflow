@@ -9,6 +9,15 @@
 
 ## [Unreleased]
 
+### Новые модули: RSS-сортировка, Задачи + 6 трекеров, Расписание, Напоминания и Уведомления (2026-11-25)
+
+- **RSS — метрики популярности и 6 режимов сортировки:** в `src/core/feeds/parser.ts` добавлено извлечение голосов (`score`), просмотров (`views`) и комментариев (`commentsCount`) из `media:statistics`, `media:starRating`, `slash:comments`, `thr:total` и описаний агрегаторов. В `src/widgets/built-in/RssWidget/rssSort.ts`, `RssWidget.tsx`, `RssArticleCard.tsx` и `manifest.ts` добавлены 6 режимов сортировки (`newest`, `oldest`, `popular`, `trending`, `unread-first`, `source`) и бейджи популярности.
+- **Единый модуль задач + 6 внешних трекеров (`Linear`, `Jira`, `Notion`, `Trello`, `Asana`, `YouGile`):** добавлен слой адаптеров `src/core/tasks/providers/` с абстракцией транспорта `direct | hub` (сейчас прямое подключение из расширения, с точкой расширения под Hub). В `TodoWidget` (`TaskViews.tsx`, `TaskIntegrationsPanel.tsx`) добавлены 4 вида отображения (**Список / Канбан / По срокам / Компакт**), фильтр по источнику и панель подключения трекеров при полной автономной работе без интеграций.
+- **Расписание дня и недели + Google / Apple Calendar:** в `src/core/calendar/calendarFeed.ts` добавлена автоматическая нормализация `webcal://` → `https://` для Apple iCloud Calendar. В `AgendaWidget` (`AgendaScheduleView.tsx`, `AgendaConnectionDialog.tsx`) добавлены почасовой таймлайн дня с маркером «сейчас», адаптивная 7-дневная сетка недели, быстрое добавление в расписание и пресеты подключения Google Calendar / Apple iCloud.
+- **Виджет «Напоминания» (`RemindersWidget`):** новый встроенный виджет (`src/widgets/built-in/RemindersWidget/`) с вкладками «Предстоящие / Просроченные / Готовые», пресетами времени (`+15m`, `+1h`, `+24h`), отсрочкой и созданием напоминаний за 15 мин до ближайших событий подключённого календаря.
+- **Модуль «Уведомления» (`NotificationsWidget`, задел под OpenStream Nexus):** новый виджет и слой `src/core/notifications/` (`types.ts`, `store.ts`, `transport.ts`) с фильтрами, демо-уведомлениями и контрактом транспорта (`none` / `websocket` / `webhook` / `sse` / `hub`) для будущего подключения OpenStream Nexus без изменения UI.
+- **Обоснование:** расширить продуктивность дашборда за счёт объединения задач, расписания, напоминаний, уведомлений и умной сортировки новостей без привязки к обязательному серверу. Миграций БД и breaking changes нет; откат — вернуть соответствующие коммиты.
+
 ### Полный редизайн в стиле Tactical Precision UI и локальные шрифты (2026-11-24)
 
 - **Палитра по умолчанию `tactical-dark`:** добавлена графитовая палитра в стиле HUD (`#0B0E13`, `#141A23`, `#1F2A37`, акцент `#F0A830`, стальной `#6BA7C4`, семантика `#4FB477` / `#D9603B`), прошедшая все пороги контрастности WCAG 2.1 AA/AAA. Прежняя синяя тема `neutral-dark` сохранена как дополнительный пресет. Файлы — `src/core/theme/presets.ts`, `src/styles/tokens.css`, `src/features/appearance/PresetGrid.tsx`, словари ru/en, тесты темы.
