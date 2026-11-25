@@ -28,8 +28,10 @@ import {
   X,
   ExternalLink,
   ShieldCheck,
+  Pencil,
 } from 'lucide-react';
 import { useWidgetHeaderSlot, type WidgetProps } from '@/core/widget';
+import { Modal } from '@/ui/overlays';
 import { SingleBookmarkTile } from './SingleBookmarkTile';
 import {
   useChromeBookmarksStore,
@@ -151,8 +153,21 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
   const [recentlyClosed, setRecentlyClosed] = useState<RecentlyClosedItem[]>([]);
   const [openTabs, setOpenTabs] = useState<OpenChromeTab[]>([]);
   const [customLinks, setCustomLinks] = useState<CustomBookmarkLink[]>(settings?.customLinks || []);
+  useEffect(() => {
+    if (settings?.customLinks) {
+      setCustomLinks(settings.customLinks);
+    }
+  }, [settings?.customLinks]);
 
-  const { tree, loadTree, createBookmark, deleteBookmark, createFolder } =
+  const updateCustomLinks = (updater: (prev: CustomBookmarkLink[]) => CustomBookmarkLink[]) => {
+    setCustomLinks((prev) => {
+      const next = updater(prev);
+      onUpdateSettings?.({ customLinks: next });
+      return next;
+    });
+  };
+
+  const { tree, loadTree, createBookmark, deleteBookmark, renameBookmark, moveBookmark, createFolder } =
     useChromeBookmarksStore();
 
   // Необязательные права браузера под активную вкладку виджета
@@ -178,6 +193,14 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
   const [currentFolderId, setCurrentFolderId] = useState<string>(initialFolderId);
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddingItem, setIsAddingItem] = useState(false);
+  const [editingItem, setEditingItem] = useState<{
+    id: string;
+    title: string;
+    url?: string;
+    isFolder?: boolean;
+  } | null>(null);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [isEditMode, setIsEditMode] = useState(false);
   const [isStyleMenuOpen, setIsStyleMenuOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
@@ -379,11 +402,56 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
     return isSafeHttpUrl(withScheme) ? withScheme : null;
   };
 
+  const openAddModal = () => {
+    setEditingItem(null);
+    setNewTitle('');
+    setNewUrl('');
+    setIsFolderType(false);
+    setIsAddingItem(true);
+  };
+
+  const openEditModal = (item: { id: string; title: string; url?: string; children?: unknown }) => {
+    const isFolder = Boolean(item.children);
+    setEditingItem({ id: item.id, title: item.title, url: item.url, isFolder });
+    setNewTitle(item.title);
+    setNewUrl(item.url || '');
+    setIsFolderType(isFolder);
+    setIsAddingItem(true);
+  };
+
+  const closeItemModal = () => {
+    setIsAddingItem(false);
+    setEditingItem(null);
+    setNewTitle('');
+    setNewUrl('');
+    setIsFolderType(false);
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
 
     const targetFolderId = currentFolderId === 'all' ? (tree[0]?.id || '1') : currentFolderId;
+
+    if (editingItem) {
+      if (folderSource === 'chrome') {
+        const formattedUrl = !editingItem.isFolder && newUrl.trim() ? normalizeHttpUrl(newUrl) : undefined;
+        if (!editingItem.isFolder && !formattedUrl) return;
+        await renameBookmark(editingItem.id, newTitle.trim(), formattedUrl ?? undefined);
+      } else {
+        const formattedUrl = normalizeHttpUrl(newUrl);
+        if (!formattedUrl) return;
+        updateCustomLinks((prev) =>
+          prev.map((link) =>
+            link.id === editingItem.id
+              ? { ...link, title: newTitle.trim(), url: formattedUrl }
+              : link,
+          ),
+        );
+      }
+      closeItemModal();
+      return;
+    }
 
     if (folderSource === 'chrome') {
       if (isFolderType) {
@@ -401,12 +469,34 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
         title: newTitle.trim(),
         url: formattedUrl,
       };
-      setCustomLinks((prev) => [...prev, newLink]);
+      updateCustomLinks((prev) => [...prev, newLink]);
     }
 
-    setNewTitle('');
-    setNewUrl('');
-    setIsAddingItem(false);
+    closeItemModal();
+  };
+
+  const reorderItem = (sourceId: string, targetId: string) => {
+    if (!sourceId || !targetId || sourceId === targetId) return;
+    if (folderSource === 'custom') {
+      updateCustomLinks((prev) => {
+        const fromIdx = prev.findIndex((l) => l.id === sourceId);
+        const toIdx = prev.findIndex((l) => l.id === targetId);
+        if (fromIdx === -1 || toIdx === -1) return prev;
+        const copy = [...prev];
+        const [moved] = copy.splice(fromIdx, 1);
+        if (!moved) return prev;
+        copy.splice(toIdx, 0, moved);
+        return copy;
+      });
+    } else {
+      const targetIdx = items.findIndex((i) => i.id === targetId);
+      if (targetIdx !== -1) {
+        const targetParent = currentFolderId === 'all' ? undefined : currentFolderId;
+        runLogged(moveBookmark(sourceId, targetIdx, targetParent), 'storage', {
+          widget: 'bookmarks',
+        });
+      }
+    }
   };
 
   // Колбэк-форма API: в Firefox MV2 пространство chrome.* промисов не возвращает
@@ -428,7 +518,7 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
     if (folderSource === 'chrome') {
       runLogged(deleteBookmark(id), 'storage', { widget: 'bookmarks' });
     } else {
-      setCustomLinks((prev) => prev.filter((l) => l.id !== id));
+      updateCustomLinks((prev) => prev.filter((l) => l.id !== id));
     }
   };
 
@@ -442,9 +532,18 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
   };
 
   const handleItemClick = (
-    item: { id: string; url?: string; children?: unknown },
+    item: { id: string; title?: string; url?: string; children?: unknown },
     e?: React.MouseEvent,
   ) => {
+    if (isEditMode) {
+      openEditModal({
+        id: item.id,
+        title: item.title || '',
+        url: item.url,
+        children: item.children,
+      });
+      return;
+    }
     if (item.children && structureMode === 'tree') {
       setCurrentFolderId(item.id);
     } else if (item.url) {
@@ -483,7 +582,7 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
             if (folderSource === 'chrome') {
               await createBookmark(targetFolderId, tab.title, tab.url);
             } else {
-              setCustomLinks((prev) => [
+              updateCustomLinks((prev) => [
                 ...prev,
                 {
                   id: `tab-${Date.now()}-${tab.id}`,
@@ -919,7 +1018,7 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
               size="sm"
               variant="primary"
               aria-label={t('bookmarks.addItem')}
-              onClick={() => setIsAddingItem(!isAddingItem)}
+              onClick={openAddModal}
               icon={<Plus className="w-4 h-4" />}
             />
           )}
@@ -927,45 +1026,79 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
       </div>
       )}
 
-      {/* Кнопка добавления закладки в шапке виджета (не перекрывает тайлы) */}
+      {/* Кнопки правки и добавления закладки в шапке виджета (не перекрывают тайлы) */}
       {!showToolbar &&
         activeSubTab === 'bookmarks' &&
         (headerActionsSlot ? (
           createPortal(
-            <button
-              type="button"
-              aria-label={t('bookmarks.addItem')}
-              onClick={() => setIsAddingItem((prev) => !prev)}
-              className={cn(
-                "flex items-center justify-center w-8 h-8 rounded-sm transition-colors cursor-pointer relative before:absolute before:-inset-2 before:content-['']",
-                isAddingItem
-                  ? 'text-primary bg-surface-hover'
-                  : 'text-fg-muted hover:text-primary hover:bg-surface-hover',
-              )}
-            >
-              <Plus className="w-4 h-4" />
-            </button>,
+            <>
+              <button
+                type="button"
+                aria-label={isEditMode ? t('bookmarks.finishEditing') : t('bookmarks.edit')}
+                aria-pressed={isEditMode}
+                title={isEditMode ? t('bookmarks.finishEditing') : t('bookmarks.edit')}
+                onClick={() => setIsEditMode((prev) => !prev)}
+                className={cn(
+                  "flex items-center justify-center w-8 h-8 rounded-sm transition-colors cursor-pointer relative before:absolute before:-inset-2 before:content-['']",
+                  isEditMode
+                    ? 'text-primary bg-surface-hover'
+                    : 'text-fg-muted hover:text-fg hover:bg-surface-hover',
+                )}
+              >
+                {isEditMode ? <Check className="w-4 h-4" /> : <Pencil className="w-4 h-4" />}
+              </button>
+              <button
+                type="button"
+                aria-label={t('bookmarks.addItem')}
+                title={t('bookmarks.addItem')}
+                onClick={openAddModal}
+                className={cn(
+                  "flex items-center justify-center w-8 h-8 rounded-sm transition-colors cursor-pointer relative before:absolute before:-inset-2 before:content-['']",
+                  isAddingItem
+                    ? 'text-primary bg-surface-hover'
+                    : 'text-fg-muted hover:text-primary hover:bg-surface-hover',
+                )}
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </>,
             headerActionsSlot,
           )
         ) : (
-          <button
-            type="button"
-            aria-label={t('bookmarks.addItem')}
-            onClick={() => setIsAddingItem((prev) => !prev)}
-            className="absolute bottom-1 right-1 z-10 flex items-center justify-center w-8 h-8 rounded-sm border border-line bg-surface/90 text-fg-muted hover:text-primary hover:border-primary opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-          </button>
+          <div className="absolute bottom-1 right-1 z-10 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+            <button
+              type="button"
+              aria-label={isEditMode ? t('bookmarks.finishEditing') : t('bookmarks.edit')}
+              onClick={() => setIsEditMode((prev) => !prev)}
+              className="flex items-center justify-center w-8 h-8 rounded-sm border border-line bg-surface/90 text-fg-muted hover:text-fg hover:border-line-hover cursor-pointer"
+            >
+              {isEditMode ? <Check className="w-4 h-4" /> : <Pencil className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              aria-label={t('bookmarks.addItem')}
+              onClick={openAddModal}
+              className="flex items-center justify-center w-8 h-8 rounded-sm border border-line bg-surface/90 text-fg-muted hover:text-primary hover:border-primary cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+          </div>
         ))}
 
-      {/* Форма добавления закладки */}
-      {activeSubTab === 'bookmarks' && isAddingItem && (
+      {/* Модальное окно добавления и редактирования закладки */}
+      <Modal
+        isOpen={activeSubTab === 'bookmarks' && isAddingItem}
+        onClose={closeItemModal}
+        title={editingItem ? t('bookmarks.editItem') : t('bookmarks.addItem')}
+        maxWidth="sm"
+      >
         <form
           onSubmit={(e) => runLogged(handleCreate(e), 'storage', { widget: 'bookmarks' })}
-          className="p-3 rounded-xl bg-surface border border-line space-y-2.5 shadow-2">
-          {folderSource === 'chrome' && (
+          className="flex flex-col gap-3"
+        >
+          {folderSource === 'chrome' && !editingItem && (
             <div className="flex items-center gap-3 text-xs text-fg">
-              <label className="flex items-center gap-1.5 cursor-pointer">
+              <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="radio"
                   name="type"
@@ -975,7 +1108,7 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
                 />
                 <span>{t('bookmarks.link')}</span>
               </label>
-              <label className="flex items-center gap-1.5 cursor-pointer">
+              <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="radio"
                   name="type"
@@ -991,32 +1124,56 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
           <input
             type="text"
             placeholder={t('bookmarks.titlePlaceholder')}
+            aria-label={t('bookmarks.titlePlaceholder')}
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
-            className="w-full bg-surface text-xs text-fg border border-line rounded-lg px-3 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            className="w-full bg-canvas text-xs text-fg border border-line rounded-sm px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             autoFocus
+            required
           />
 
           {!isFolderType && (
             <input
               type="text"
               placeholder="URL (https://...)"
+              aria-label="URL"
               value={newUrl}
               onChange={(e) => setNewUrl(e.target.value)}
-              className="w-full bg-surface text-xs text-fg border border-line rounded-lg px-3 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              className="w-full bg-canvas text-xs text-fg border border-line rounded-sm px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              required
             />
           )}
 
-          <div className="flex justify-end gap-2 pt-1">
-            <Button size="sm" variant="ghost" type="button" onClick={() => setIsAddingItem(false)}>
-              {t('bookmarks.cancel')}
-            </Button>
-            <Button size="sm" variant="primary" type="submit">
-              {t('bookmarks.create')}
-            </Button>
+          <div className="flex items-center justify-between gap-2 pt-2">
+            {editingItem ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                type="button"
+                onClick={() => {
+                  removeItem(editingItem.id);
+                  closeItemModal();
+                }}
+                className="text-danger hover:bg-danger/10"
+                icon={<Trash2 className="w-4 h-4" />}
+              >
+                {t('common.delete')}
+              </Button>
+            ) : (
+              <span />
+            )}
+
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="ghost" type="button" onClick={closeItemModal}>
+                {t('bookmarks.cancel')}
+              </Button>
+              <Button size="sm" variant="primary" type="submit">
+                {editingItem ? t('bookmarks.save') : t('bookmarks.create')}
+              </Button>
+            </div>
           </div>
         </form>
-      )}
+      </Modal>
 
       {/* === ОСНОВНОЙ КОНТЕНТ ЗАКЛАДОК И ВКЛАДОК === */}
       {hasAccess === false && (
@@ -1046,11 +1203,42 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
                   key={item.id}
                   role="button"
                   tabIndex={0}
+                  draggable={isEditMode}
+                  onDragStart={(e) => {
+                    if (!isEditMode) return;
+                    setDraggedId(item.id);
+                    e.dataTransfer.effectAllowed = 'move';
+                  }}
+                  onDragOver={(e) => {
+                    if (!isEditMode || !draggedId || draggedId === item.id) return;
+                    e.preventDefault();
+                    setDragOverId(item.id);
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverId === item.id) setDragOverId(null);
+                  }}
+                  onDrop={(e) => {
+                    if (!isEditMode || !draggedId) return;
+                    e.preventDefault();
+                    reorderItem(draggedId, item.id);
+                    setDraggedId(null);
+                    setDragOverId(null);
+                  }}
+                  onDragEnd={() => {
+                    setDraggedId(null);
+                    setDragOverId(null);
+                  }}
                   onClick={(e) => handleItemClick(item, e)}
                   onMouseDown={preventMiddleMouseAutoScroll}
                   onAuxClick={(e) => handleItemAuxClick(item, e)}
                   onKeyDown={onActivationKey(() => handleItemClick(item))}
-                  className={cn('relative', tileClasses.containerClass)}
+                  className={cn(
+                    'relative',
+                    tileClasses.containerClass,
+                    isEditMode && 'cursor-grab',
+                    dragOverId === item.id && 'ring-2 ring-primary/70 bg-surface-hover/80',
+                    draggedId === item.id && 'opacity-50',
+                  )}
                   title={`${item.title}${item.url ? `\n${item.url}` : ''}`}
                 >
                   {/* Иконка / Фавикон */}
@@ -1063,19 +1251,32 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
                         imgClass={tileClasses.iconImgClass}
                       />
 
-                      {/* Кнопка удаления в Speed Dial режиме (floating badge на иконке) */}
+                      {/* Кнопки правки и удаления в Speed Dial режиме */}
                       {isEditMode && isSpeedDialShape && (
-                        <button
-                          type="button"
-                          aria-label={t('bookmarks.removeItem')}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            removeItem(item.id);
-                          }}
-                          className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-danger text-white flex items-center justify-center shadow-md hover:scale-110 active:scale-90 transition-transform cursor-pointer z-10"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            aria-label={t('bookmarks.editItem')}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEditModal(item);
+                            }}
+                            className="absolute -top-1 -left-1 w-5 h-5 rounded-full bg-primary text-primary-fg flex items-center justify-center shadow-1 hover:scale-110 transition-transform cursor-pointer z-10"
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={t('bookmarks.removeItem')}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeItem(item.id);
+                            }}
+                            className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-danger text-white flex items-center justify-center shadow-1 hover:scale-110 transition-transform cursor-pointer z-10"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </>
                       )}
                     </div>
                   )}
@@ -1107,19 +1308,32 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
                     </div>
                   )}
 
-                  {/* Кнопка удаления для обычных карточек */}
+                  {/* Кнопки правки и удаления для обычных карточек */}
                   {isEditMode && !isSpeedDialShape && (
-                    <button
-                      type="button"
-                      aria-label={t('bookmarks.removeItem')}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        removeItem(item.id);
-                      }}
-                      className="p-1 text-danger hover:bg-danger/10 rounded-lg shrink-0 transition-colors cursor-pointer ml-1"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0 ml-1">
+                      <button
+                        type="button"
+                        aria-label={t('bookmarks.editItem')}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openEditModal(item);
+                        }}
+                        className="p-1 text-fg-muted hover:text-primary hover:bg-surface-hover rounded-sm transition-colors cursor-pointer"
+                      >
+                        <Pencil className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={t('bookmarks.removeItem')}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeItem(item.id);
+                        }}
+                        className="p-1 text-danger hover:bg-danger/10 rounded-sm transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
                   )}
 
                   {/* Иконка внешней ссылки при наведении для карточек */}
@@ -1137,11 +1351,41 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
                   key={item.id}
                   role="button"
                   tabIndex={0}
+                  draggable={isEditMode}
+                  onDragStart={(e) => {
+                    if (!isEditMode) return;
+                    setDraggedId(item.id);
+                    e.dataTransfer.effectAllowed = 'move';
+                  }}
+                  onDragOver={(e) => {
+                    if (!isEditMode || !draggedId || draggedId === item.id) return;
+                    e.preventDefault();
+                    setDragOverId(item.id);
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverId === item.id) setDragOverId(null);
+                  }}
+                  onDrop={(e) => {
+                    if (!isEditMode || !draggedId) return;
+                    e.preventDefault();
+                    reorderItem(draggedId, item.id);
+                    setDraggedId(null);
+                    setDragOverId(null);
+                  }}
+                  onDragEnd={() => {
+                    setDraggedId(null);
+                    setDragOverId(null);
+                  }}
                   onClick={(e) => handleItemClick(item, e)}
                   onMouseDown={preventMiddleMouseAutoScroll}
                   onAuxClick={(e) => handleItemAuxClick(item, e)}
                   onKeyDown={onActivationKey(() => handleItemClick(item))}
-                  className="group/tile flex items-center justify-between p-2.5 rounded-xl bg-surface/70 hover:bg-surface border border-line hover:border-primary/50 transition-all duration-200 ease-out cursor-pointer select-none backdrop-blur-sm hover:translate-x-0.5 hover:shadow-1"
+                  className={cn(
+                    'group/tile flex items-center justify-between p-2 rounded-md bg-surface/70 hover:bg-surface border border-line hover:border-primary/50 transition-all duration-200 ease-out cursor-pointer select-none',
+                    isEditMode && 'cursor-grab',
+                    dragOverId === item.id && 'ring-2 ring-primary/70',
+                    draggedId === item.id && 'opacity-50',
+                  )}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-8 h-8 rounded-lg bg-surface-hover flex items-center justify-center shrink-0 border border-line/40 overflow-hidden group-hover/tile:scale-105 transition-transform duration-200">
@@ -1167,17 +1411,30 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
                   </div>
 
                   {isEditMode ? (
-                    <button
-                      type="button"
-                      aria-label={t('bookmarks.removeBookmark')}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        removeItem(item.id);
-                      }}
-                      className="p-1.5 text-danger hover:bg-danger/10 rounded-lg shrink-0 transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        aria-label={t('bookmarks.editItem')}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openEditModal(item);
+                        }}
+                        className="p-1 text-fg-muted hover:text-primary hover:bg-surface-hover rounded-sm transition-colors cursor-pointer"
+                      >
+                        <Pencil className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={t('bookmarks.removeBookmark')}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeItem(item.id);
+                        }}
+                        className="p-1 text-danger hover:bg-danger/10 rounded-sm transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
                   ) : (
                     <ExternalLink className="w-3.5 h-3.5 text-fg-muted opacity-0 group-hover/tile:opacity-100 transition-opacity shrink-0" />
                   )}

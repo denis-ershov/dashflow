@@ -113,4 +113,54 @@ describe('BookmarksWidget Component & Manifest', () => {
     expect(openSpy).toHaveBeenCalledTimes(1);
     expect(openSpy.mock.calls[0]?.[1]).toBe('_blank');
   });
+
+  it('открывает модальное окно добавления, редактирует и удаляет кастомные закладки с сохранением', async () => {
+    const onUpdateSettings = vi.fn();
+    render(
+      <BookmarksWidget
+        instanceId="bm-custom"
+        settings={{
+          mode: 'folder',
+          folderSource: 'custom',
+          viewMode: 'tiles',
+          tileShape: 'square',
+          customLinks: [
+            { id: 'l1', title: 'VK', url: 'https://vk.com' },
+            { id: 'l2', title: 'Twitch', url: 'https://twitch.tv' },
+          ],
+        }}
+        onUpdateSettings={onUpdateSettings}
+      />,
+    );
+
+    // 1. Добавление через модальное окно
+    fireEvent.click(screen.getByRole('button', { name: /Добавить закладку/i }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText('Название'), { target: { value: 'SteamDB' } });
+    fireEvent.change(screen.getByPlaceholderText('URL (https://...)'), {
+      target: { value: 'https://steamdb.info' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Создать' }));
+    expect(screen.getByText('SteamDB')).toBeInTheDocument();
+    expect(onUpdateSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        customLinks: expect.arrayContaining([
+          expect.objectContaining({ title: 'SteamDB', url: 'https://steamdb.info' }),
+        ]),
+      }),
+    );
+
+    // 2. Режим правки -> редактирование закладки в модальном окне
+    fireEvent.click(screen.getByRole('button', { name: /Редактировать или удалить закладки/i }));
+    fireEvent.click(screen.getByText('VK'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText('Название'), { target: { value: 'VKontakte' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+    expect(screen.getByText('VKontakte')).toBeInTheDocument();
+
+    // 3. Удаление закладки
+    const removeButtons = screen.getAllByRole('button', { name: /Удалить/i });
+    fireEvent.click(removeButtons[0]!);
+    expect(screen.queryByText('VKontakte')).not.toBeInTheDocument();
+  });
 });

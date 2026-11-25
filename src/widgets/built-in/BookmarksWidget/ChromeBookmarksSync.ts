@@ -69,6 +69,7 @@ interface ChromeBookmarksState {
   createBookmark: (parentId: string, title: string, url: string) => Promise<void>;
   deleteBookmark: (id: string) => Promise<void>;
   renameBookmark: (id: string, newTitle: string, newUrl?: string) => Promise<void>;
+  moveBookmark: (id: string, index: number, parentId?: string) => Promise<void>;
   createFolder: (parentId: string, title: string) => Promise<void>;
 }
 
@@ -166,6 +167,12 @@ export const useChromeBookmarksStore = create<ChromeBookmarksState>()((set) => {
     renameBookmark: async (id, newTitle, newUrl) => {
       if (typeof chrome !== 'undefined' && chrome.bookmarks?.update) {
         await chrome.bookmarks.update(id, { title: newTitle, url: newUrl });
+      }
+    },
+
+    moveBookmark: async (id, index, parentId) => {
+      if (typeof chrome !== 'undefined' && chrome.bookmarks?.move) {
+        await chrome.bookmarks.move(id, parentId ? { parentId, index } : { index });
       }
     },
 
