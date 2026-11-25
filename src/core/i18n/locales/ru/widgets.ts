@@ -271,6 +271,7 @@ export const widgets = {
       oldest: 'Сначала старые',
       popular: 'По популярности',
       trending: 'Горячее',
+      mixed: 'Смешать источники',
       'unread-first': 'Непрочитанные сверху',
       source: 'По источнику',
     },

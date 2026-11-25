@@ -42,6 +42,7 @@ export const rssManifest: WidgetDefinition<RssSettings> = {
         { labelKey: 'widgetFields.rssReader.sortBy.options.oldest', value: 'oldest' },
         { labelKey: 'widgetFields.rssReader.sortBy.options.popular', value: 'popular' },
         { labelKey: 'widgetFields.rssReader.sortBy.options.trending', value: 'trending' },
+        { labelKey: 'widgetFields.rssReader.sortBy.options.mixed', value: 'mixed' },
         { labelKey: 'widgetFields.rssReader.sortBy.options.unread-first', value: 'unread-first' },
         { labelKey: 'widgetFields.rssReader.sortBy.options.source', value: 'source' },
       ],

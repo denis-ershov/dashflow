@@ -413,6 +413,7 @@ export const widgetFields: LocaleShape<typeof ruWidgetFields> = {
           oldest: 'Oldest first',
           popular: 'Most popular (votes/views)',
           trending: 'Trending (popularity + freshness)',
+          mixed: 'Mix sources (round-robin)',
           'unread-first': 'Unread first',
           source: 'By source',
         },

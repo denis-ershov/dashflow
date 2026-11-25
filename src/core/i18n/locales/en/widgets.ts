@@ -271,6 +271,7 @@ export const widgets: LocaleShape<typeof ruWidgets> = {
       oldest: 'Oldest first',
       popular: 'Most popular',
       trending: 'Trending',
+      mixed: 'Mix sources',
       'unread-first': 'Unread first',
       source: 'By source',
     },

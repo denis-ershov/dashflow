@@ -197,7 +197,10 @@ export function parseFeedXml(xmlText: string, feed: RssFeedConfig, limit = 15): 
   for (const node of children(parent, atom ? 'entry' : 'item')) {
     if (unique.size >= Math.min(limit, MAX_ARTICLES_PER_FEED)) break;
     const item = article(node, feed, name, atom);
-    if (!unique.has(item.id)) unique.set(item.id, item);
+    if (!unique.has(item.id)) {
+      item.feedRank = unique.size;
+      unique.set(item.id, item);
+    }
   }
   return [...unique.values()];
 }

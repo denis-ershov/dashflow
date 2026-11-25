@@ -28,11 +28,20 @@ export interface RssItem {
   views?: number;
   /** Количество комментариев (slash:comments, thr:total и т.п.) */
   commentsCount?: number;
+  /** Позиция статьи в родной ленте (0 = главная/топовая в источнике) */
+  feedRank?: number;
 }
 
 export type RssReadingMode = 'unified' | 'feed-tabs' | 'folders';
 
-export type RssSortMode = 'newest' | 'oldest' | 'popular' | 'trending' | 'unread-first' | 'source';
+export type RssSortMode =
+  | 'newest'
+  | 'oldest'
+  | 'popular'
+  | 'trending'
+  | 'mixed'
+  | 'unread-first'
+  | 'source';
 
 export type RssViewMode = 'thumbnails' | 'compact' | 'cards' | 'grid' | 'magazine';
 
