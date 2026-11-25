@@ -1,8 +1,20 @@
+export type BookmarkIconMode = 'auto' | 'url' | 'emoji' | 'letter';
+export type BookmarkOpenBehavior = 'inherit' | 'new-tab' | 'same-tab';
+
 export interface CustomBookmarkLink {
   id: string;
   title: string;
   url: string;
+  /** Режим отображения иконки: авто-фавикон, своя картинка/файл, эмодзи или буква */
+  iconMode?: BookmarkIconMode;
+  /** URL/dataURL картинки (для 'url') или символ/эмодзи (для 'emoji' / 'letter') */
   icon?: string;
+  /** Цвет подложки иконки (hex) */
+  iconBg?: string;
+  /** Короткая заметка (показывается в tooltip при наведении) */
+  note?: string;
+  /** Индивидуальное поведение открытия ссылки */
+  openBehavior?: BookmarkOpenBehavior;
 }
 
 export type BookmarkTileShape =

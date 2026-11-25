@@ -31,7 +31,11 @@ import {
   Pencil,
 } from 'lucide-react';
 import { useWidgetHeaderSlot, type WidgetProps } from '@/core/widget';
-import { Modal } from '@/ui/overlays';
+import {
+  BookmarkIconVisual,
+  BookmarkItemModal,
+  type BookmarkModalDraft,
+} from './BookmarkItemModal';
 import { SingleBookmarkTile } from './SingleBookmarkTile';
 import {
   useChromeBookmarksStore,
@@ -52,67 +56,22 @@ import type {
 import {
   getBookmarkTileClasses,
   getBookmarkGridClass,
-  getBookmarkFallbackGradient,
 } from './bookmarkStyles';
 import { runLogged } from '@/core/observability';
 import { isSafeHttpUrl, displayHost } from '@/core/network';
 import { onActivationKey } from '@/ui/lib/activation';
 
-/**
- * Вспомогательный компонент фавикона с красивым градиентным фолбэком
- */
-const BookmarkFavicon: React.FC<{
-  title?: string;
-  url?: string;
-  isFolder?: boolean;
-  favIconUrl?: string;
-  imgClass?: string;
-}> = ({ title, url, isFolder, favIconUrl, imgClass }) => {
-  const [imgError, setImgError] = useState(false);
+const BookmarkFavicon = BookmarkIconVisual;
 
-  if (isFolder) {
-    return <Folder className="w-5 h-5 text-warning fill-warning/20 shrink-0" />;
-  }
-
-  const getFaviconUrl = (targetUrl?: string) => {
-    if (favIconUrl) return favIconUrl;
-    if (!targetUrl) return '';
-    try {
-      const hostname = new URL(targetUrl).hostname;
-      return `https://www.google.com/s2/favicons?domain=${hostname}&sz=128`;
-    } catch {
-      return '';
-    }
-  };
-
-  const finalFavicon = getFaviconUrl(url);
-  const letter = (title || url?.replace(/^https?:\/\/(www\.)?/, '') || 'W')
-    .charAt(0)
-    .toUpperCase();
-  const gradientClass = getBookmarkFallbackGradient(title || url || 'W');
-
-  if (!finalFavicon || imgError) {
-    return (
-      <div
-        className={cn(
-          'w-full h-full bg-linear-to-br flex items-center justify-center font-bold text-xs shadow-inner select-none',
-          gradientClass,
-        )}
-      >
-        {letter}
-      </div>
-    );
-  }
-
-  return (
-    <img
-      src={finalFavicon}
-      alt=""
-      className={cn('object-contain shrink-0', imgClass)}
-      onError={() => setImgError(true)}
-      loading="lazy"
-    />
-  );
+const EMPTY_MODAL_DRAFT: BookmarkModalDraft = {
+  title: '',
+  url: '',
+  isFolder: false,
+  iconMode: 'auto',
+  icon: '',
+  iconBg: '',
+  note: '',
+  openBehavior: 'inherit',
 };
 
 export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
@@ -193,19 +152,11 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
   const [currentFolderId, setCurrentFolderId] = useState<string>(initialFolderId);
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddingItem, setIsAddingItem] = useState(false);
-  const [editingItem, setEditingItem] = useState<{
-    id: string;
-    title: string;
-    url?: string;
-    isFolder?: boolean;
-  } | null>(null);
+  const [modalDraft, setModalDraft] = useState<BookmarkModalDraft>(EMPTY_MODAL_DRAFT);
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [isEditMode, setIsEditMode] = useState(false);
   const [isStyleMenuOpen, setIsStyleMenuOpen] = useState(false);
-  const [newTitle, setNewTitle] = useState('');
-  const [newUrl, setNewUrl] = useState('');
-  const [isFolderType, setIsFolderType] = useState(false);
   const [isFolderMenuOpen, setIsFolderMenuOpen] = useState(false);
 
   const folderMenuRef = useRef<HTMLDivElement>(null);
@@ -345,12 +296,26 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
   };
 
   // Получение элементов в зависимости от текущей папки и режима структуры
-  const getRawItems = (): (BookmarkNode & { folderName?: string })[] => {
+  type DisplayBookmarkItem = BookmarkNode & {
+    folderName?: string;
+    iconMode?: CustomBookmarkLink['iconMode'];
+    icon?: string;
+    iconBg?: string;
+    note?: string;
+    openBehavior?: CustomBookmarkLink['openBehavior'];
+  };
+
+  const getRawItems = (): DisplayBookmarkItem[] => {
     if (folderSource === 'custom') {
       return customLinks.map((l) => ({
         id: l.id,
         title: l.title,
         url: l.url,
+        iconMode: l.iconMode,
+        icon: l.icon,
+        iconBg: l.iconBg,
+        note: l.note,
+        openBehavior: l.openBehavior,
       }));
     }
 
@@ -403,48 +368,57 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
   };
 
   const openAddModal = () => {
-    setEditingItem(null);
-    setNewTitle('');
-    setNewUrl('');
-    setIsFolderType(false);
+    setModalDraft(EMPTY_MODAL_DRAFT);
     setIsAddingItem(true);
   };
 
-  const openEditModal = (item: { id: string; title: string; url?: string; children?: unknown }) => {
-    const isFolder = Boolean(item.children);
-    setEditingItem({ id: item.id, title: item.title, url: item.url, isFolder });
-    setNewTitle(item.title);
-    setNewUrl(item.url || '');
-    setIsFolderType(isFolder);
+  const openEditModal = (item: DisplayBookmarkItem) => {
+    setModalDraft({
+      id: item.id,
+      title: item.title,
+      url: item.url || '',
+      isFolder: Boolean(item.children),
+      iconMode: item.iconMode || (item.icon ? 'url' : 'auto'),
+      icon: item.icon || '',
+      iconBg: item.iconBg || '',
+      note: item.note || '',
+      openBehavior: item.openBehavior || 'inherit',
+    });
     setIsAddingItem(true);
   };
 
   const closeItemModal = () => {
     setIsAddingItem(false);
-    setEditingItem(null);
-    setNewTitle('');
-    setNewUrl('');
-    setIsFolderType(false);
+    setModalDraft(EMPTY_MODAL_DRAFT);
   };
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTitle.trim()) return;
+  const handleSaveModal = async (draft: BookmarkModalDraft) => {
+    const title = draft.title.trim();
+    if (!title) return;
 
     const targetFolderId = currentFolderId === 'all' ? (tree[0]?.id || '1') : currentFolderId;
 
-    if (editingItem) {
+    if (draft.id) {
       if (folderSource === 'chrome') {
-        const formattedUrl = !editingItem.isFolder && newUrl.trim() ? normalizeHttpUrl(newUrl) : undefined;
-        if (!editingItem.isFolder && !formattedUrl) return;
-        await renameBookmark(editingItem.id, newTitle.trim(), formattedUrl ?? undefined);
+        const formattedUrl = !draft.isFolder && draft.url.trim() ? normalizeHttpUrl(draft.url) : undefined;
+        if (!draft.isFolder && !formattedUrl) return;
+        await renameBookmark(draft.id, title, formattedUrl ?? undefined);
       } else {
-        const formattedUrl = normalizeHttpUrl(newUrl);
+        const formattedUrl = normalizeHttpUrl(draft.url);
         if (!formattedUrl) return;
         updateCustomLinks((prev) =>
           prev.map((link) =>
-            link.id === editingItem.id
-              ? { ...link, title: newTitle.trim(), url: formattedUrl }
+            link.id === draft.id
+              ? {
+                  ...link,
+                  title,
+                  url: formattedUrl,
+                  iconMode: draft.iconMode,
+                  icon: draft.iconMode === 'auto' ? undefined : draft.icon.trim() || undefined,
+                  iconBg: draft.iconBg.trim() || undefined,
+                  note: draft.note.trim() || undefined,
+                  openBehavior: draft.openBehavior === 'inherit' ? undefined : draft.openBehavior,
+                }
               : link,
           ),
         );
@@ -454,20 +428,25 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
     }
 
     if (folderSource === 'chrome') {
-      if (isFolderType) {
-        await createFolder(targetFolderId, newTitle.trim());
-      } else if (newUrl.trim()) {
-        const formattedUrl = normalizeHttpUrl(newUrl);
+      if (draft.isFolder) {
+        await createFolder(targetFolderId, title);
+      } else if (draft.url.trim()) {
+        const formattedUrl = normalizeHttpUrl(draft.url);
         if (!formattedUrl) return;
-        await createBookmark(targetFolderId, newTitle.trim(), formattedUrl);
+        await createBookmark(targetFolderId, title, formattedUrl);
       }
     } else {
-      const formattedUrl = normalizeHttpUrl(newUrl);
+      const formattedUrl = normalizeHttpUrl(draft.url);
       if (!formattedUrl) return;
       const newLink: CustomBookmarkLink = {
         id: `link-${Date.now()}`,
-        title: newTitle.trim(),
+        title,
         url: formattedUrl,
+        ...(draft.iconMode !== 'auto' ? { iconMode: draft.iconMode } : {}),
+        ...(draft.iconMode !== 'auto' && draft.icon.trim() ? { icon: draft.icon.trim() } : {}),
+        ...(draft.iconBg.trim() ? { iconBg: draft.iconBg.trim() } : {}),
+        ...(draft.note.trim() ? { note: draft.note.trim() } : {}),
+        ...(draft.openBehavior !== 'inherit' ? { openBehavior: draft.openBehavior } : {}),
       };
       updateCustomLinks((prev) => [...prev, newLink]);
     }
@@ -532,24 +511,25 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
   };
 
   const handleItemClick = (
-    item: { id: string; title?: string; url?: string; children?: unknown },
+    item: DisplayBookmarkItem,
     e?: React.MouseEvent,
   ) => {
     if (isEditMode) {
-      openEditModal({
-        id: item.id,
-        title: item.title || '',
-        url: item.url,
-        children: item.children,
-      });
+      openEditModal(item);
       return;
     }
     if (item.children && structureMode === 'tree') {
       setCurrentFolderId(item.id);
     } else if (item.url) {
+      const shouldOpenNewTab =
+        item.openBehavior === 'new-tab'
+          ? true
+          : item.openBehavior === 'same-tab'
+            ? false
+            : openInNewTab;
       if (e && (e.ctrlKey || e.metaKey)) {
         openUrlInBackgroundTab(item.url);
-      } else if (openInNewTab) {
+      } else if (shouldOpenNewTab) {
         window.open(item.url, '_blank', 'noopener,noreferrer');
       } else {
         window.location.href = item.url;
@@ -1086,94 +1066,14 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
         ))}
 
       {/* Модальное окно добавления и редактирования закладки */}
-      <Modal
+      <BookmarkItemModal
         isOpen={activeSubTab === 'bookmarks' && isAddingItem}
+        folderSource={folderSource}
+        initial={modalDraft}
         onClose={closeItemModal}
-        title={editingItem ? t('bookmarks.editItem') : t('bookmarks.addItem')}
-        maxWidth="sm"
-      >
-        <form
-          onSubmit={(e) => runLogged(handleCreate(e), 'storage', { widget: 'bookmarks' })}
-          className="flex flex-col gap-3"
-        >
-          {folderSource === 'chrome' && !editingItem && (
-            <div className="flex items-center gap-3 text-xs text-fg">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  name="type"
-                  checked={!isFolderType}
-                  onChange={() => setIsFolderType(false)}
-                  className="text-primary"
-                />
-                <span>{t('bookmarks.link')}</span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  name="type"
-                  checked={isFolderType}
-                  onChange={() => setIsFolderType(true)}
-                  className="text-primary"
-                />
-                <span>{t('bookmarks.folder')}</span>
-              </label>
-            </div>
-          )}
-
-          <input
-            type="text"
-            placeholder={t('bookmarks.titlePlaceholder')}
-            aria-label={t('bookmarks.titlePlaceholder')}
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            className="w-full bg-canvas text-xs text-fg border border-line rounded-sm px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-            autoFocus
-            required
-          />
-
-          {!isFolderType && (
-            <input
-              type="text"
-              placeholder="URL (https://...)"
-              aria-label="URL"
-              value={newUrl}
-              onChange={(e) => setNewUrl(e.target.value)}
-              className="w-full bg-canvas text-xs text-fg border border-line rounded-sm px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-              required
-            />
-          )}
-
-          <div className="flex items-center justify-between gap-2 pt-2">
-            {editingItem ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                type="button"
-                onClick={() => {
-                  removeItem(editingItem.id);
-                  closeItemModal();
-                }}
-                className="text-danger hover:bg-danger/10"
-                icon={<Trash2 className="w-4 h-4" />}
-              >
-                {t('common.delete')}
-              </Button>
-            ) : (
-              <span />
-            )}
-
-            <div className="flex items-center gap-2">
-              <Button size="sm" variant="ghost" type="button" onClick={closeItemModal}>
-                {t('bookmarks.cancel')}
-              </Button>
-              <Button size="sm" variant="primary" type="submit">
-                {editingItem ? t('bookmarks.save') : t('bookmarks.create')}
-              </Button>
-            </div>
-          </div>
-        </form>
-      </Modal>
+        onSave={(draft) => runLogged(handleSaveModal(draft), 'storage', { widget: 'bookmarks' })}
+        onDelete={removeItem}
+      />
 
       {/* === ОСНОВНОЙ КОНТЕНТ ЗАКЛАДОК И ВКЛАДОК === */}
       {hasAccess === false && (
@@ -1240,7 +1140,7 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
                     dragOverId === item.id && 'border-solid border-primary bg-primary/10',
                     draggedId === item.id && 'opacity-40',
                   )}
-                  title={`${item.title}${item.url ? `\n${item.url}` : ''}`}
+                  title={[item.title, item.note, item.url].filter(Boolean).join('\n')}
                 >
                   {/* Спокойная кнопка удаления в углу ячейки в режиме правки (не закрывает фавикон) */}
                   {isEditMode && isSpeedDialShape && (
@@ -1259,11 +1159,17 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
 
                   {/* Иконка / Фавикон */}
                   {showIcon && (
-                    <div className={tileClasses.iconContainerClass}>
+                    <div
+                      className={tileClasses.iconContainerClass}
+                      style={item.iconBg ? { backgroundColor: item.iconBg } : undefined}
+                    >
                       <BookmarkFavicon
                         title={item.title}
                         url={item.url}
                         isFolder={Boolean(item.children)}
+                        iconMode={item.iconMode}
+                        icon={item.icon}
+                        iconBg={item.iconBg}
                         imgClass={tileClasses.iconImgClass}
                       />
                     </div>
@@ -1376,11 +1282,17 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
                   )}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-surface-hover flex items-center justify-center shrink-0 border border-line/40 overflow-hidden group-hover/tile:scale-105 transition-transform duration-200">
+                    <div
+                      className="w-8 h-8 rounded-lg bg-surface-hover flex items-center justify-center shrink-0 border border-line/40 overflow-hidden group-hover/tile:scale-105 transition-transform duration-200"
+                      style={item.iconBg ? { backgroundColor: item.iconBg } : undefined}
+                    >
                       <BookmarkFavicon
                         title={item.title}
                         url={item.url}
                         isFolder={Boolean(item.children)}
+                        iconMode={item.iconMode}
+                        icon={item.icon}
+                        iconBg={item.iconBg}
                         imgClass="w-4 h-4"
                       />
                     </div>
