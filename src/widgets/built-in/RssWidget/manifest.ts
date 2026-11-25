@@ -31,6 +31,22 @@ export const rssManifest: WidgetDefinition<RssSettings> = {
       ],
     },
     {
+      key: 'sortBy',
+      labelKey: 'widgetFields.rssReader.sortBy.label',
+      type: 'select',
+      defaultValue: 'newest',
+      section: 'behavior',
+      helperText: 'widgetFields.rssReader.sortBy.help',
+      options: [
+        { labelKey: 'widgetFields.rssReader.sortBy.options.newest', value: 'newest' },
+        { labelKey: 'widgetFields.rssReader.sortBy.options.oldest', value: 'oldest' },
+        { labelKey: 'widgetFields.rssReader.sortBy.options.popular', value: 'popular' },
+        { labelKey: 'widgetFields.rssReader.sortBy.options.trending', value: 'trending' },
+        { labelKey: 'widgetFields.rssReader.sortBy.options.unread-first', value: 'unread-first' },
+        { labelKey: 'widgetFields.rssReader.sortBy.options.source', value: 'source' },
+      ],
+    },
+    {
       key: 'viewMode',
       labelKey: 'widgetFields.rssReader.viewMode.label',
       type: 'select',

@@ -10,6 +10,7 @@ import {
   Rss,
   Folder,
   ShieldCheck,
+  ArrowUpDown,
 } from 'lucide-react';
 import type { WidgetProps } from '@/core/widget';
 import { Skeleton } from '@/ui/feedback/Skeleton';
@@ -21,8 +22,10 @@ import type {
   RssSettings,
   RssFeedConfig,
   RssReadingMode,
+  RssSortMode,
   RssViewMode,
 } from './types';
+import { isRssSortMode, RSS_SORT_MODES, sortRssItems } from './rssSort';
 
 
 import { ALL_FOLDERS, DEFAULT_FOLDER, isAllFolders } from './presets';
@@ -67,6 +70,15 @@ export const RssWidget: React.FC<WidgetProps<RssSettings>> = ({
       setReadingMode(settings.readingMode);
     }
   }, [settings?.readingMode]);
+
+  const [sortBy, setSortBy] = useState<RssSortMode>(
+    isRssSortMode(settings?.sortBy) ? settings.sortBy : 'newest',
+  );
+  useEffect(() => {
+    if (isRssSortMode(settings?.sortBy)) {
+      setSortBy(settings.sortBy);
+    }
+  }, [settings?.sortBy]);
 
   const viewMode: RssViewMode = settings?.viewMode || 'thumbnails';
   const cardStyle = settings?.cardStyle || 'glass';
@@ -154,7 +166,18 @@ export const RssWidget: React.FC<WidgetProps<RssSettings>> = ({
     }
   };
 
-  // Фильтрация новостей в зависимости от режима и поиска
+  // Переключение сортировки новостей
+  const handleSortChange = (mode: RssSortMode) => {
+    setSortBy(mode);
+    if (instanceId) {
+      updateWidgetSettings(instanceId, {
+        ...settings,
+        sortBy: mode,
+      });
+    }
+  };
+
+  // Фильтрация и сортировка новостей в зависимости от режима и поиска
   const filteredItems = useMemo(() => {
     let list = items;
 
@@ -176,8 +199,9 @@ export const RssWidget: React.FC<WidgetProps<RssSettings>> = ({
       );
     }
 
-    return list;
-  }, [items, readingMode, activeFeedId, activeFolder, searchQuery]);
+    // 3. Сортировка
+    return sortRssItems(list, sortBy, readIds);
+  }, [items, readingMode, activeFeedId, activeFolder, searchQuery, sortBy, readIds]);
 
   return (
     <div className="flex flex-col h-full w-full p-2.5 select-none overflow-hidden min-h-0">
@@ -276,11 +300,30 @@ export const RssWidget: React.FC<WidgetProps<RssSettings>> = ({
           </div>
         </div>
 
-        {/* 2. Подпанель фильтрации: Вкладки лент или папок */}
+        {/* 2. Подпанель фильтрации: счётчик непрочитанных + сортировка */}
         {hasFeedAccess === true && items.length > 0 && (
-          <p className="text-xs font-medium text-fg-muted" aria-live="polite">
-            {tp('rss.unreadCount', unread, { count: formatNumber(unread) })}
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-fg-muted truncate" aria-live="polite">
+              {tp('rss.unreadCount', unread, { count: formatNumber(unread) })}
+            </p>
+            <label className="flex items-center gap-1 shrink-0 text-xs text-fg-muted">
+              <ArrowUpDown aria-hidden="true" className="w-3 h-3 shrink-0" />
+              <select
+                aria-label={t('rss.sortLabel')}
+                value={sortBy}
+                onChange={(e) => {
+                  if (isRssSortMode(e.target.value)) handleSortChange(e.target.value);
+                }}
+                className="bg-surface text-xs text-fg border border-line rounded-sm px-2 py-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              >
+                {RSS_SORT_MODES.map((mode) => (
+                  <option key={mode} value={mode}>
+                    {t(`rss.sort.${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         )}
         {readingMode === 'feed-tabs' && activeFeeds.length > 0 && (
           <div className="flex items-center gap-1 overflow-x-auto pb-1 select-none scrollbar-none">

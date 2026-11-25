@@ -405,6 +405,18 @@ export const widgetFields: LocaleShape<typeof ruWidgetFields> = {
           folders: 'Categories',
         },
       },
+      sortBy: {
+        label: 'Sort articles',
+        help: 'Order articles by date, popularity, trending score, unread status or source',
+        options: {
+          newest: 'Newest first',
+          oldest: 'Oldest first',
+          popular: 'Most popular (votes/views)',
+          trending: 'Trending (popularity + freshness)',
+          'unread-first': 'Unread first',
+          source: 'By source',
+        },
+      },
       viewMode: {
         label: 'News layout',
         help: 'List format: thumbnails, compact rows or large cards',

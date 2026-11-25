@@ -22,9 +22,17 @@ export interface RssItem {
   description?: string;
   readerText?: string;
   author?: string;
+  /** Голоса / рейтинг / лайки из метаданных ленты (если источник их отдаёт) */
+  score?: number;
+  /** Количество просмотров из метаданных ленты (media:statistics, yt:statistics и т.п.) */
+  views?: number;
+  /** Количество комментариев (slash:comments, thr:total и т.п.) */
+  commentsCount?: number;
 }
 
 export type RssReadingMode = 'unified' | 'feed-tabs' | 'folders';
+
+export type RssSortMode = 'newest' | 'oldest' | 'popular' | 'trending' | 'unread-first' | 'source';
 
 export type RssViewMode = 'thumbnails' | 'compact' | 'cards' | 'grid' | 'magazine';
 
@@ -78,6 +86,9 @@ export interface RssSettings {
 
   /** Показывать строку поиска в шапке */
   showSearch?: boolean;
+
+  /** Режим сортировки новостей */
+  sortBy?: RssSortMode;
 
   /** Интервал автоматического обновления в минутах (0 = только вручную) */
   refreshInterval?: number;

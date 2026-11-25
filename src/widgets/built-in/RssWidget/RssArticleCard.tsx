@@ -1,7 +1,8 @@
-import { Rss } from 'lucide-react';
+import { Eye, MessageSquare, Rss, TrendingUp } from 'lucide-react';
 import { useTranslation } from '@/core/i18n';
 import { cn } from '@/ui/lib/cn';
 import { formatRssTimeAgo } from './rssParser';
+import { formatCompactMetric } from './rssSort';
 import type { RssItem, RssViewMode } from './types';
 
 export interface ArticleAppearance {
@@ -71,7 +72,11 @@ export function RssArticleCard({
             </span>
           </div>
           {description && <p className="line-clamp-2 text-xs text-fg-muted wrap-anywhere">{description}</p>}
-          {(showSource && item.feedName || date) && (
+          {((showSource && item.feedName) ||
+            date ||
+            item.score !== undefined ||
+            item.commentsCount !== undefined ||
+            item.views !== undefined) && (
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-fg-muted">
               {showSource && item.feedName && (
                 <span className={cn(badgeClass, 'max-w-full')}>
@@ -82,6 +87,24 @@ export function RssArticleCard({
                 </span>
               )}
               {date && <time dateTime={item.timestamp ? new Date(item.timestamp).toISOString() : undefined}>{date}</time>}
+              {item.score !== undefined && (
+                <span className="inline-flex items-center gap-1 text-fg-muted" title={t('rss.metricVotes')}>
+                  <TrendingUp aria-hidden="true" className="w-3 h-3 text-primary" />
+                  {formatCompactMetric(item.score)}
+                </span>
+              )}
+              {item.commentsCount !== undefined && (
+                <span className="inline-flex items-center gap-1 text-fg-muted" title={t('rss.metricComments')}>
+                  <MessageSquare aria-hidden="true" className="w-3 h-3" />
+                  {formatCompactMetric(item.commentsCount)}
+                </span>
+              )}
+              {item.views !== undefined && (
+                <span className="inline-flex items-center gap-1 text-fg-muted" title={t('rss.metricViews')}>
+                  <Eye aria-hidden="true" className="w-3 h-3" />
+                  {formatCompactMetric(item.views)}
+                </span>
+              )}
             </div>
           )}
         </div>

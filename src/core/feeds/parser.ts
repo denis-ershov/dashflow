@@ -72,6 +72,51 @@ function media(node: Element, localName: string) {
   return children(node, localName).find((child) => child.namespaceURI === mediaNamespace);
 }
 
+function parseNonNegativeInt(raw?: string | null): number | undefined {
+  if (!raw) return undefined;
+  const cleaned = raw.replace(/[\s,_]/g, '').trim();
+  if (!/^\d+(?:\.\d+)?$/.test(cleaned)) return undefined;
+  const num = Math.round(Number(cleaned));
+  return Number.isFinite(num) && num >= 0 ? num : undefined;
+}
+
+function extractEngagement(
+  node: Element,
+  rawDescription: string,
+): { score?: number; views?: number; commentsCount?: number } {
+  const community = media(node, 'community') ?? children(node, 'community')[0];
+  const mediaStats =
+    (community ? media(community, 'statistics') ?? children(community, 'statistics')[0] : undefined) ??
+    children(node, 'statistics')[0];
+  const mediaRating = community
+    ? media(community, 'starRating') ?? children(community, 'starRating')[0]
+    : undefined;
+
+  let views = parseNonNegativeInt(mediaStats?.getAttribute('views'));
+  let score =
+    parseNonNegativeInt(mediaRating?.getAttribute('count')) ??
+    parseNonNegativeInt(text(node, 'points', 'score', 'votes', 'upvotes', 'likes'));
+  let commentsCount = parseNonNegativeInt(text(node, 'comments', 'total'));
+
+  // Резервное извлечение из описания для популярных агрегаторов (Hacker News, Lobsters и др.)
+  if (rawDescription) {
+    if (score === undefined) {
+      const m = rawDescription.match(/(?:Points|Score|Votes|Upvotes)\s*[:：]\s*(\d[\d,\s]*)/i);
+      score = parseNonNegativeInt(m?.[1]);
+    }
+    if (commentsCount === undefined) {
+      const m = rawDescription.match(/(?:Comments?|Replies)\s*[:：]\s*(\d[\d,\s]*)/i);
+      commentsCount = parseNonNegativeInt(m?.[1]);
+    }
+    if (views === undefined) {
+      const m = rawDescription.match(/(?:Views)\s*[:：]\s*(\d[\d,\s]*)/i);
+      views = parseNonNegativeInt(m?.[1]);
+    }
+  }
+
+  return { score, views, commentsCount };
+}
+
 /** Ключ позиции в ленте не используется: порядок и имя подписки могут меняться. */
 function articleId(feedUrl: string, link: string | undefined, guid: string, fallback: string) {
   // Стандартный 64-битный FNV-1a. Это компактный ключ истории, не идентификатор доступа.
@@ -112,6 +157,7 @@ function article(node: Element, feed: RssFeedConfig, channel: string, atom: bool
     canonicalArticleUrl(media(node, 'thumbnail')?.getAttribute('url') ?? '', feed.url) ??
     extractImageFromHtml(rawDescription, feed.url);
   const author = atom ? text(children(node, 'author')[0], 'name') : text(node, 'creator', 'author');
+  const { score, views, commentsCount } = extractEngagement(node, rawDescription);
   return {
     id: articleId(
       canonicalArticleUrl(feed.url) ?? feed.url,
@@ -131,6 +177,9 @@ function article(node: Element, feed: RssFeedConfig, channel: string, atom: bool
     description: cleanHtmlText(rawDescription),
     readerText,
     author: author.slice(0, 500),
+    ...(score !== undefined ? { score } : {}),
+    ...(views !== undefined ? { views } : {}),
+    ...(commentsCount !== undefined ? { commentsCount } : {}),
   };
 }
 
