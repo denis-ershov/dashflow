@@ -156,7 +156,7 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({
               <button
                 type="button"
                 onClick={onOpenSettings}
-                className="flex items-center justify-center w-8 h-8 rounded-sm text-fg-muted hover:text-fg hover:bg-surface-hover transition-colors cursor-pointer relative before:absolute before:-inset-2 before:content-['']"
+                className="flex items-center justify-center w-6 h-6 rounded-sm text-fg-muted hover:text-fg hover:bg-surface-hover transition-colors cursor-pointer relative before:absolute before:-inset-2 before:content-['']"
                 aria-label={tr('widgetShell.settings')}
               >
                 <Settings className="w-4 h-4" />
@@ -167,7 +167,7 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({
               <button
                 type="button"
                 onClick={onRemove}
-                className="flex items-center justify-center w-8 h-8 rounded-sm text-danger hover:bg-danger/15 transition-colors cursor-pointer relative before:absolute before:-inset-2 before:content-['']"
+                className="flex items-center justify-center w-6 h-6 rounded-sm text-danger hover:bg-danger/15 transition-colors cursor-pointer relative before:absolute before:-inset-2 before:content-['']"
                 aria-label={tr('widgetShell.remove')}
               >
                 <Trash2 className="w-4 h-4" />

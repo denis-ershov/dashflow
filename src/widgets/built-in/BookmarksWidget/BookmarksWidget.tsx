@@ -1039,13 +1039,13 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
                 title={isEditMode ? t('bookmarks.finishEditing') : t('bookmarks.edit')}
                 onClick={() => setIsEditMode((prev) => !prev)}
                 className={cn(
-                  "flex items-center justify-center w-8 h-8 rounded-sm transition-colors cursor-pointer relative before:absolute before:-inset-2 before:content-['']",
+                  "flex items-center justify-center w-6 h-6 rounded-sm transition-colors cursor-pointer relative before:absolute before:-inset-2 before:content-['']",
                   isEditMode
-                    ? 'text-primary bg-surface-hover'
+                    ? 'text-primary bg-primary/15 border border-primary/40'
                     : 'text-fg-muted hover:text-fg hover:bg-surface-hover',
                 )}
               >
-                {isEditMode ? <Check className="w-4 h-4" /> : <Pencil className="w-4 h-4" />}
+                {isEditMode ? <Check className="w-3 h-3" /> : <Pencil className="w-3 h-3" />}
               </button>
               <button
                 type="button"
@@ -1053,9 +1053,9 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
                 title={t('bookmarks.addItem')}
                 onClick={openAddModal}
                 className={cn(
-                  "flex items-center justify-center w-8 h-8 rounded-sm transition-colors cursor-pointer relative before:absolute before:-inset-2 before:content-['']",
+                  "flex items-center justify-center w-6 h-6 rounded-sm transition-colors cursor-pointer relative before:absolute before:-inset-2 before:content-['']",
                   isAddingItem
-                    ? 'text-primary bg-surface-hover'
+                    ? 'text-primary bg-primary/15 border border-primary/40'
                     : 'text-fg-muted hover:text-primary hover:bg-surface-hover',
                 )}
               >
@@ -1235,12 +1235,28 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
                   className={cn(
                     'relative',
                     tileClasses.containerClass,
-                    isEditMode && 'cursor-grab',
-                    dragOverId === item.id && 'ring-2 ring-primary/70 bg-surface-hover/80',
-                    draggedId === item.id && 'opacity-50',
+                    isEditMode &&
+                      'cursor-grab border-dashed border-line-hover bg-surface/40 hover:border-primary/70',
+                    dragOverId === item.id && 'border-solid border-primary bg-primary/10',
+                    draggedId === item.id && 'opacity-40',
                   )}
                   title={`${item.title}${item.url ? `\n${item.url}` : ''}`}
                 >
+                  {/* Спокойная кнопка удаления в углу ячейки в режиме правки (не закрывает фавикон) */}
+                  {isEditMode && isSpeedDialShape && (
+                    <button
+                      type="button"
+                      aria-label={t('bookmarks.removeItem')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeItem(item.id);
+                      }}
+                      className="absolute top-1 right-1 w-4 h-4 rounded-xs bg-canvas/90 border border-line text-fg-muted hover:text-danger hover:border-danger flex items-center justify-center opacity-80 group-hover/tile:opacity-100 transition-colors cursor-pointer z-10"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+
                   {/* Иконка / Фавикон */}
                   {showIcon && (
                     <div className={tileClasses.iconContainerClass}>
@@ -1250,34 +1266,6 @@ export const BookmarksWidget: React.FC<WidgetProps<BookmarkSettings>> = ({
                         isFolder={Boolean(item.children)}
                         imgClass={tileClasses.iconImgClass}
                       />
-
-                      {/* Кнопки правки и удаления в Speed Dial режиме */}
-                      {isEditMode && isSpeedDialShape && (
-                        <>
-                          <button
-                            type="button"
-                            aria-label={t('bookmarks.editItem')}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openEditModal(item);
-                            }}
-                            className="absolute -top-1 -left-1 w-5 h-5 rounded-full bg-primary text-primary-fg flex items-center justify-center shadow-1 hover:scale-110 transition-transform cursor-pointer z-10"
-                          >
-                            <Pencil className="w-3 h-3" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={t('bookmarks.removeItem')}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              removeItem(item.id);
-                            }}
-                            className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-danger text-white flex items-center justify-center shadow-1 hover:scale-110 transition-transform cursor-pointer z-10"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        </>
-                      )}
                     </div>
                   )}
 
