@@ -100,15 +100,14 @@ const linearAdapter: TaskProviderAdapter = {
     try {
       const apiKey = connection.config.apiKey?.trim();
       if (!apiKey) return { ok: false, error: 'MISSING_API_KEY' };
-      const res = await providerJsonFetch<{ data?: { viewer?: { id?: string } }; errors?: unknown[] }>(
-        connection,
-        'https://api.linear.app/graphql',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: apiKey },
-          body: JSON.stringify({ query: '{ viewer { id name } }' }),
-        },
-      );
+      const res = await providerJsonFetch<{
+        data?: { viewer?: { id?: string } };
+        errors?: unknown[];
+      }>(connection, 'https://api.linear.app/graphql', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: apiKey },
+        body: JSON.stringify({ query: '{ viewer { id name } }' }),
+      });
       return res.data?.viewer?.id ? { ok: true } : { ok: false, error: 'AUTH_FAILED' };
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : 'NETWORK_ERROR' };
@@ -236,8 +235,7 @@ const jiraAdapter: TaskProviderAdapter = {
   },
   async fetchTasks(connection) {
     const base = jiraBaseUrl(connection);
-    const jql =
-      connection.config.jql?.trim() || 'assignee = currentUser() ORDER BY updated DESC';
+    const jql = connection.config.jql?.trim() || 'assignee = currentUser() ORDER BY updated DESC';
     const url = `${base}/rest/api/3/search/jql?jql=${encodeURIComponent(jql)}&maxResults=40&fields=summary,status,priority,duedate,updated,project`;
     const res = await providerJsonFetch<{
       issues?: Array<{
@@ -308,9 +306,13 @@ const notionAdapter: TaskProviderAdapter = {
       const token = connection.config.token?.trim();
       const dbId = connection.config.databaseId?.trim();
       if (!token || !dbId) return { ok: false, error: 'MISSING_CONFIG' };
-      await providerJsonFetch(connection, `https://api.notion.com/v1/databases/${encodeURIComponent(dbId)}`, {
-        headers: { Authorization: `Bearer ${token}`, 'Notion-Version': '2022-06-28' },
-      });
+      await providerJsonFetch(
+        connection,
+        `https://api.notion.com/v1/databases/${encodeURIComponent(dbId)}`,
+        {
+          headers: { Authorization: `Bearer ${token}`, 'Notion-Version': '2022-06-28' },
+        },
+      );
       return { ok: true };
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : 'NETWORK_ERROR' };
@@ -356,7 +358,11 @@ const notionAdapter: TaskProviderAdapter = {
 
       for (const [key, prop] of Object.entries(props)) {
         if (prop.type === 'title' && prop.title?.length) {
-          title = prop.title.map((t) => t.plain_text ?? '').join('').trim() || title;
+          title =
+            prop.title
+              .map((t) => t.plain_text ?? '')
+              .join('')
+              .trim() || title;
         } else if (prop.type === 'status' && prop.status?.name) {
           status = normalizeStatusText(prop.status.name);
         } else if (prop.type === 'checkbox' && prop.checkbox === true) {
@@ -541,21 +547,19 @@ const asanaAdapter: TaskProviderAdapter = {
     const token = connection.config.token?.trim();
     const projectId = connection.config.projectId?.trim();
     if (!token || !projectId) return null;
-    const res = await providerJsonFetch<{ data?: { gid: string; name: string; permalink_url?: string } }>(
-      connection,
-      'https://app.asana.com/api/1.0/tasks',
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          data: {
-            name: input.title,
-            projects: [projectId],
-            ...(input.dueAt ? { due_on: input.dueAt.slice(0, 10) } : {}),
-          },
-        }),
-      },
-    );
+    const res = await providerJsonFetch<{
+      data?: { gid: string; name: string; permalink_url?: string };
+    }>(connection, 'https://app.asana.com/api/1.0/tasks', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        data: {
+          name: input.title,
+          projects: [projectId],
+          ...(input.dueAt ? { due_on: input.dueAt.slice(0, 10) } : {}),
+        },
+      }),
+    });
     if (!res.data?.gid) return null;
     return {
       id: makeTaskId('asana', connection.id, res.data.gid),
@@ -572,11 +576,15 @@ const asanaAdapter: TaskProviderAdapter = {
   async updateTaskStatus(connection, externalId, status) {
     const token = connection.config.token?.trim();
     if (!token) return false;
-    await providerJsonFetch(connection, `https://app.asana.com/api/1.0/tasks/${encodeURIComponent(externalId)}`, {
-      method: 'PUT',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ data: { completed: status === 'done' } }),
-    });
+    await providerJsonFetch(
+      connection,
+      `https://app.asana.com/api/1.0/tasks/${encodeURIComponent(externalId)}`,
+      {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: { completed: status === 'done' } }),
+      },
+    );
     return true;
   },
 };
@@ -641,9 +649,7 @@ const yougileAdapter: TaskProviderAdapter = {
         title: task.title,
         status: task.completed ? 'done' : 'todo',
         priority: 'medium',
-        dueAt: task.deadline?.deadline
-          ? new Date(task.deadline.deadline).toISOString()
-          : undefined,
+        dueAt: task.deadline?.deadline ? new Date(task.deadline.deadline).toISOString() : undefined,
         updatedAt: task.timestamp ? new Date(task.timestamp).toISOString() : undefined,
       }));
   },

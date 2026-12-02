@@ -86,10 +86,11 @@ function extractEngagement(
 ): { score?: number; views?: number; commentsCount?: number } {
   const community = media(node, 'community') ?? children(node, 'community')[0];
   const mediaStats =
-    (community ? media(community, 'statistics') ?? children(community, 'statistics')[0] : undefined) ??
-    children(node, 'statistics')[0];
+    (community
+      ? (media(community, 'statistics') ?? children(community, 'statistics')[0])
+      : undefined) ?? children(node, 'statistics')[0];
   const mediaRating = community
-    ? media(community, 'starRating') ?? children(community, 'starRating')[0]
+    ? (media(community, 'starRating') ?? children(community, 'starRating')[0])
     : undefined;
 
   let views = parseNonNegativeInt(mediaStats?.getAttribute('views'));

@@ -40,7 +40,8 @@ export const agenda = {
   },
   providerHints: {
     google: 'Google Calendar → Calendar settings → Secret address in iCal format (.ics).',
-    apple: 'iCloud Calendar → Share Calendar → copy the webcal:// link (automatically converted to HTTPS).',
+    apple:
+      'iCloud Calendar → Share Calendar → copy the webcal:// link (automatically converted to HTTPS).',
     custom: 'Paste a direct HTTPS or webcal:// iCalendar (.ics) subscription link.',
   },
 };

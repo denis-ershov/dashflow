@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readCalendarUrl } from '@/core/calendar/calendarFeed';
-import {
-  createNotificationTransport,
-  isValidTransportEndpoint,
-} from '@/core/notifications';
+import { createNotificationTransport, isValidTransportEndpoint } from '@/core/notifications';
 
 describe('Calendar webcal & NotificationTransport', () => {
   it('конвертирует Apple iCloud webcal:// ссылки в https://', () => {

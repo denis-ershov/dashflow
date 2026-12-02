@@ -57,10 +57,7 @@ export async function syncAllTaskConnections(
   });
 
   const allTasks = results.flatMap((r) => r.tasks);
-  await Promise.all([
-    saveTaskConnections(updatedConnections),
-    saveCachedExternalTasks(allTasks),
-  ]);
+  await Promise.all([saveTaskConnections(updatedConnections), saveCachedExternalTasks(allTasks)]);
 
   return { tasks: allTasks, connections: updatedConnections };
 }

@@ -133,11 +133,46 @@ describe('rssSort', () => {
 
   it('перемешивает источники в mixed, popular и trending даже без явных голосов в XML', () => {
     const noVotes: RssItem[] = [
-      { id: 'd1', title: 'DEV 1', link: 'https://dev.to/1', feedId: 'dev', feedName: 'DEV', timestamp: NOW - 0.5 * HOUR },
-      { id: 'd2', title: 'DEV 2', link: 'https://dev.to/2', feedId: 'dev', feedName: 'DEV', timestamp: NOW - 0.6 * HOUR },
-      { id: 'h1', title: 'HN 1', link: 'https://hn/1', feedId: 'hn', feedName: 'HN', timestamp: NOW - 4 * HOUR },
-      { id: 'h2', title: 'HN 2', link: 'https://hn/2', feedId: 'hn', feedName: 'HN', timestamp: NOW - 5 * HOUR },
-      { id: 't1', title: 'TC 1', link: 'https://tc/1', feedId: 'tc', feedName: 'TC', timestamp: NOW - 10 * HOUR },
+      {
+        id: 'd1',
+        title: 'DEV 1',
+        link: 'https://dev.to/1',
+        feedId: 'dev',
+        feedName: 'DEV',
+        timestamp: NOW - 0.5 * HOUR,
+      },
+      {
+        id: 'd2',
+        title: 'DEV 2',
+        link: 'https://dev.to/2',
+        feedId: 'dev',
+        feedName: 'DEV',
+        timestamp: NOW - 0.6 * HOUR,
+      },
+      {
+        id: 'h1',
+        title: 'HN 1',
+        link: 'https://hn/1',
+        feedId: 'hn',
+        feedName: 'HN',
+        timestamp: NOW - 4 * HOUR,
+      },
+      {
+        id: 'h2',
+        title: 'HN 2',
+        link: 'https://hn/2',
+        feedId: 'hn',
+        feedName: 'HN',
+        timestamp: NOW - 5 * HOUR,
+      },
+      {
+        id: 't1',
+        title: 'TC 1',
+        link: 'https://tc/1',
+        feedId: 'tc',
+        feedName: 'TC',
+        timestamp: NOW - 10 * HOUR,
+      },
     ];
 
     expect(sortRssItems(noVotes, 'mixed', new Set(), NOW).map((i) => i.id)).toEqual([
@@ -147,11 +182,11 @@ describe('rssSort', () => {
       'd2',
       'h2',
     ]);
-    expect(sortRssItems(noVotes, 'popular', new Set(), NOW).slice(0, 3).map((i) => i.id)).toEqual([
-      'd1',
-      'h1',
-      't1',
-    ]);
+    expect(
+      sortRssItems(noVotes, 'popular', new Set(), NOW)
+        .slice(0, 3)
+        .map((i) => i.id),
+    ).toEqual(['d1', 'h1', 't1']);
     // В trending #1 из HN (4ч) выше, чем #2 из DEV (36мин)
     const trendingIds = sortRssItems(noVotes, 'trending', new Set(), NOW).map((i) => i.id);
     expect(trendingIds.indexOf('h1')).toBeLessThan(trendingIds.indexOf('d2'));
