@@ -1,6 +1,6 @@
 ﻿# Выпуск релиза DashFlow
 
-**Обновлено:** 2026-10-30. Короткий и проверяемый порядок выпуска. Откат — `ROLLBACK_STRATEGY.md`,
+**Обновлено:** 2026-12-02. Короткий и проверяемый порядок выпуска. Откат — `ROLLBACK_STRATEGY.md`,
 инциденты — `INCIDENT_RESPONSE.md`, тексты и права для магазина — `CHROMEWEBSTORE.md`.
 
 ## 1. Окружения
@@ -25,13 +25,24 @@
 
 ## 3. Выпуск
 
+### Автоматически при пуше в `main`
+
+Каждый успешный прогон `.github/workflows/ci.yml` на ветке `main` (после typecheck, lint, format, audit, unit/component/E2E, LCP и проверки бюджетов размера) автоматически запускает job `publish-release` и создаёт/обновляет GitHub Release `v<версия из package.json>` с прикреплёнными пакетами:
+
+- `dashflow-<версия>-chrome.zip`
+- `dashflow-<версия>-firefox.zip`
+- `dashflow-<версия>-firefox.xpi`
+- `dashflow-<версия>-sources.zip`
+- `dashflow-hub-<версия Hub>.tgz`
+
+### По тегу или вручную
+
 ```bash
 git tag v<версия>
 git push origin main --tags
 ```
 
-Тег запускает `.github/workflows/release.yml`: те же проверки, сборка, zip Chrome/Firefox и
-архив исходников, GitHub Release с пакетами. Локально пакеты собираются `npm run zip:all`.
+Тег `v*` (или ручной запуск `workflow_dispatch`) запускает `.github/workflows/release.yml` с тем же набором проверок и пакетов. Локально пакеты собираются `npm run zip:all`, `npm run zip:firefox:xpi` и `npm run pack:hub`.
 
 ## 4. Chrome Web Store
 

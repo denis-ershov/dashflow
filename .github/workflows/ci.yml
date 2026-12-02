@@ -8,9 +8,9 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
-# Минимальные права токена: CI только читает код и загружает артефакты
+# Минимальные права токена: CI только читает код; запись выдаётся точечно в publish-release
 permissions:
   contents: read
 
@@ -20,6 +20,8 @@ jobs:
     # Образ закреплён ради воспроизводимости: смена ubuntu-latest (на 26.04) уже ломала установку
     # браузера Playwright. Обновлять осознанно, вместе с проверкой E2E
     runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.package-meta.outputs.version }}
 
     steps:
       # Actions закреплены по SHA коммита (в комментарии — версия), Dependabot обновляет их
@@ -77,8 +79,18 @@ jobs:
       - name: WXT Package Bundling
         run: npm run zip:all
 
+      - name: Package Firefox XPI
+        run: node scripts/pack-firefox-xpi.mjs
+
       - name: Extension Size Budgets
         run: npm run perf:budget
+
+      - name: Package Hub
+        run: npm run pack:hub
+
+      - name: Read Package Version
+        id: package-meta
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Upload Chrome Extension Artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -94,9 +106,44 @@ jobs:
           path: .output/firefox-mv2/
           retention-days: 7
 
-      - name: Upload Release Zips
+      - name: Upload Release Packages
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dashflow-store-packages
-          path: .output/*.zip
+          path: |
+            .output/*.zip
+            .output/*.xpi
+            .output/dashflow-hub-*.tgz
           retention-days: 14
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: audit-and-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download Release Packages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dashflow-store-packages
+          path: release-assets
+
+      - name: Create or Update GitHub Release
+        uses: softprops/action-gh-release@72f2c25fcb47643c292f7107632f7a47c1df5cd8 # v2.3.2
+        with:
+          tag_name: v${{ needs.audit-and-build.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: DashFlow v${{ needs.audit-and-build.outputs.version }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/*.zip
+            release-assets/*.xpi
+            release-assets/dashflow-hub-*.tgz
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

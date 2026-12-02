@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 jobs:
   release:
@@ -58,21 +59,37 @@ jobs:
       - name: Package Extension Archives
         run: npm run zip:all
 
+      - name: Package Firefox XPI
+        run: node scripts/pack-firefox-xpi.mjs
+
       - name: Extension Size Budgets
         run: npm run perf:budget
 
       - name: Package Hub
         run: npm run pack:hub
 
+      - name: Resolve Release Tag
+        id: release-meta
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=v$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@72f2c25fcb47643c292f7107632f7a47c1df5cd8 # v2.3.2
         with:
-          name: DashFlow ${{ github.ref_name }}
+          tag_name: ${{ steps.release-meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: DashFlow ${{ steps.release-meta.outputs.tag }}
           draft: false
           prerelease: false
           generate_release_notes: true
+          fail_on_unmatched_files: true
           files: |
             .output/*.zip
+            .output/*.xpi
             .output/dashflow-hub-*.tgz
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
