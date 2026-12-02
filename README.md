@@ -14,7 +14,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue.svg?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
 [![React 19](https://img.shields.io/badge/React-19.0-61dafb.svg?style=flat-square&logo=react&logoColor=black)](package.json)
 [![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4.0-38bdf8.svg?style=flat-square&logo=tailwindcss&logoColor=white)](src/styles/globals.css)
-[![Tests](https://img.shields.io/badge/Tests-949_Passed-success.svg?style=flat-square)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-953_Passed-success.svg?style=flat-square)](tests/)
 
 [Возможности](#-основные-возможности) •
 [Каталог виджетов](#-встроенные-виджеты) •
