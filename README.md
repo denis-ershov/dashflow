@@ -2,27 +2,26 @@
 
 <img src="src/public/icons/icon-128.png" alt="DashFlow Logo" width="96" height="96" style="border-radius: 22px; margin-bottom: 12px;" />
 
-# ⚡ DashFlow
+# DashFlow
 
-**Ультра-премиальный, адаптивный и расширяемый дашборд новой вкладки для браузера**  
-*Создан на базе React 19, TypeScript, Tailwind CSS 4 и WXT (Chrome Manifest V3 & Firefox)*
+**Современный, адаптивный и расширяемый дашборд новой вкладки для браузера**  
+*React 19, TypeScript, Tailwind CSS 4 и WXT (Chrome Manifest V3 & Firefox `.xpi`)*
 
-[![Version](https://img.shields.io/badge/version-3.7.2-blue.svg?style=flat-square)](docs/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-4.3.0-f0a830.svg?style=flat-square)](docs/CHANGELOG.md)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-green.svg?style=flat-square)](LICENSE)
 [![Chrome MV3](https://img.shields.io/badge/Chrome-Manifest_V3-orange.svg?style=flat-square)](wxt.config.ts)
-[![Firefox](https://img.shields.io/badge/Firefox-Gecko_AMO-FF7139.svg?style=flat-square&logo=firefox-browser&logoColor=white)](wxt.config.ts)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
-[![React 19](https://img.shields.io/badge/React-19.0-61dafb?style=flat-square&logo=react&logoColor=black)](package.json)
-[![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4.0-38bdf8?style=flat-square&logo=tailwindcss&logoColor=white)](src/styles/globals.css)
-[![Tests](https://img.shields.io/badge/Tests-626_Passed-success.svg?style=flat-square)](tests/)
+[![Firefox XPI](https://img.shields.io/badge/Firefox-Gecko_XPI-FF7139.svg?style=flat-square&logo=firefox-browser&logoColor=white)](wxt.config.ts)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue.svg?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
+[![React 19](https://img.shields.io/badge/React-19.0-61dafb.svg?style=flat-square&logo=react&logoColor=black)](package.json)
+[![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4.0-38bdf8.svg?style=flat-square&logo=tailwindcss&logoColor=white)](src/styles/globals.css)
+[![Tests](https://img.shields.io/badge/Tests-949_Passed-success.svg?style=flat-square)](tests/)
 
 [Возможности](#-основные-возможности) •
 [Каталог виджетов](#-встроенные-виджеты) •
 [Быстрый старт](#-быстрый-старт) •
-[Архитектура](#-архитектура) •
-[Горячие клавиши](#-горячие-клавиши) •
 [Разработка](#-разработка) •
-[Документация](#-документация)
+[Горячие клавиши](#-горячие-клавиши) •
+[Документация](#-документация-и-эксплуатация)
 
 </div>
 
@@ -30,93 +29,108 @@
 
 ## 🌟 Основные возможности
 
-- **🧘 Dual Mode (Zen & Modular):** мгновенное переключение между минималистичным режимом глубокой концентрации (**Zen Mode**) и полнофункциональной модульной сеткой (**Modular Dashboard**).
-- **🔊 Ambient Audio Engine (Web Audio API):** процедурный синтез 6 звуков природы (*Дождь за окном*, *Костёр*, *Океанские волны*, *Лес и ветер*, *Кафе*, *Белый шум*) и гармонический колокол Помодоро без внешних медиафайлов.
-- **🖼️ Wallpaper Engine 2.0:** встроенная галерея из 8 кинематографичных HD-обоев, регулировка затемнения (`scrim`) 0–90% и поддержка пользовательских фонов.
-- **⚡ Central Hero Zone:**
-  - **Эстетичные часы:** 5 дизайнерских стилей отображения (`digital`, `minimal`, `serif`, `flip`, `mono`), формат 12/24ч, секунды и дата на русском языке.
-  - **Smart Greeting:** контекстное приветствие по времени суток (*«Доброе утро»*, *«Добрый день»*, *«Добрый вечер»*, *«Доброй ночи»*).
-  - **Spotlight SearchBar 2.0:** мультипоисковая строка со сменяемыми движками (Google, Yandex, DuckDuckGo, Bing, GitHub, YouTube, Perplexity AI) и шорткатом `/`.
-  - **Year Progression:** интерактивный прогресс-бар дня, месяца и года с процентной шкалой.
-- **🚀 Speed Dial:** стеклянные нео-капсулы избранных сайтов с авто-фавиконками и плавными hover-анимациями.
-- **🎛️ Floating Dock:** парящая панель быстрого управления, переключения режимов, вызова звуков природы, тем и каталога виджетов.
-- **⌨️ Command Palette (`Ctrl+K`):** универсальная командная палитра с клавиатурным управлением по 12 виджетам, 9 темам, режимам и поиску.
-- **🎨 Glassmorphism Design System 2.0:** многослойное стекло `.glass-panel`, `.glass-card`, `.glass-pill` с `backdrop-filter: blur(24px)`, современные шрифты (*Sofia Sans*, *Inter*, *Nunito*, *Roboto Slab*, *JetBrains Mono*, *Outfit*) и строгий контраст WCAG 2.1 AAA.
-- **🛡️ Безопасность Manifest V3:** декларативные JSON-плагины, изолированная песочница `iframe` (`sandbox="allow-scripts"` без `allow-same-origin`), строгий контроль разрешений (`PermissionManager`).
-- **📐 Бесколлизионная сетка (React-Grid-Layout v2):** Drag & Drop, изменение размеров, автоматическое вертикальное вытеснение и алгоритм поиска свободного слота.
-- **⚡ Молниеносная скорость:** локальное хранилище через `StorageAdapter`, компактный размер расширения (~640 КБ) и 0 сетевых утечек.
+- **🎨 Tactical Precision UI и локальные шрифты:**
+  - Графитовая палитра по умолчанию `tactical-dark` (`#0B0E13`, `#141A23`, янтарь `#F0A830`) + 9 дополнительных пресетов (включая `neutral-dark`), 3 шкалы скруглений (`sharp`, `soft`, `round`) и строгий контраст WCAG 2.1 AA/AAA.
+  - Полностью локальные шрифты с поддержкой кириллицы без обращений к внешним CDN: **Sofia Sans** (по умолчанию), **Inter**, **Jura**, **IBM Plex Mono** (`tabular-nums` для часов и таймеров) и **System UI**.
+- **✅ Единый модуль задач + 6 внешних трекеров:**
+  - Переключение видов прямо в виджете: **Список**, **Канбан-доска**, **По срокам**, **Компакт**.
+  - Полная автономная работа локально (IndexedDB `Item`) + подключение **Linear**, **Jira**, **Notion**, **Trello**, **Asana** и **YouGile** (напрямую из расширения с заложенным контрактом транспорта под DashFlow Hub).
+- **📅 Расписание дня/недели и напоминания с Google / Apple Calendar:**
+  - Почасовой таймлайн дня с маркером текущего времени «сейчас», адаптивная 7-дневная сетка недели и быстрое добавление событий.
+  - Виджет **«Напоминания»** с отсрочкой, пресетами времени и синхронизацией с **Google Calendar** и **Apple iCloud Calendar** (автоматическая поддержка `webcal://` → `https://`).
+- **🔔 Центр уведомлений (задел под OpenStream Nexus):**
+  - Встроенный виджет уведомлений с фильтрами (`Все`, `Новые`, `Nexus`), отметкой прочтения и готовым контрактом транспорта (`none` / `websocket` / `webhook` / `sse` / `hub`).
+- **📰 Умный RSS-ридер:**
+  - 7 режимов сортировки: **Сначала новые**, **Горячее (Trending)**, **По популярности** (голоса/просмотры/комментарии), **Смешать источники** (round-robin), **Непрочитанные сверху**, **Сначала старые**, **По источнику**.
+  - Извлечение метрик вовлечённости (`Points`, `Comments`, `Views`), пресет `hnrss.org/frontpage` для Hacker News, экспорт/импорт OPML.
+- **🔖 Продвинутый виджет закладок:**
+  - Модальное окно добавления и редактирования с живым превью, 4 режимами иконки (**Авто-фавикон**, **Картинка / загрузка файла**, **Эмодзи**, **Буква**), выбором цвета фона, заметками, открытием по клику колёсиком мыши (`auxclick`) и Drag & Drop переупорядочиванием.
+- **🧘 Пространства, режимы и фокус:**
+  - Несколько рабочих пространств (Spaces) с индивидуальными обоями и Hero-настройками, режимы **Zen / Modular / Canvas**, процедурный **Ambient Audio Engine** (Web Audio API) и командная палитра `Ctrl + K`.
+- **🛡️ Безопасность и приватность:**
+  - Необязательные права браузера (`optional_permissions` / `optional_host_permissions`), изолированная песочница `iframe`, валидация URL и локальное хранение без сторонней телеметрии.
+- **🔌 Необязательный DashFlow Hub (`0.3.0`):**
+  - Локальный сервер для синхронизации `Item`, MCP-инструментов (11 tools) для ИИ-агентов, коннекторов GitHub / Telegram / Email IMAP / ICS и виджета `NexusChatWidget`.
 
 ---
 
 ## 📦 Встроенные виджеты
 
-В DashFlow включены 12 оптимизированных встроенных виджетов:
+В DashFlow включён **21 встроенный виджет** с ленивой загрузкой (`React.lazy` / `load: () => import(...)`):
 
 | Виджет | ID | Категория | Описание |
 | :--- | :--- | :--- | :--- |
-| **Часы** | `clock` | `utilities` | Цифровые часы с датой, 12/24ч форматом, секундами и Intl-форматированием |
-| **Погода 2.0** | `weather` | `utilities` | Почасовой прогноз на 6 часов, влажность, скорость ветра, ощущаемая температура |
-| **Поиск** | `search` | `utilities` | Мультипоисковая строка (Google, Yandex, DuckDuckGo, Bing, GitHub, YouTube) |
-| **Задачи 2.0** | `todo` | `productivity` | Менеджер задач со счетчиком прогресса дня, приоритетами и очисткой выполненных |
-| **Заметки Pro** | `notes` | `productivity` | Двухрежимный блокнот с Markdown-предпросмотром списков и чекбоксов, счетчик слов |
-| **Быстрые ссылки** | `quickLinks` | `productivity` | Визуальные плитки избранных сайтов со стеклянным оформлением и авто-фавиконками |
-| **Закладки** | `bookmarks` | `utilities` | Быстрый доступ к закладкам браузера Chrome с навигацией по папкам |
-| **Веб-фрейм** | `iframe` | `entertainment` | Встраивание внешних веб-страниц в безопасной песочнице |
-| **Помодоро** | `pomodoro` | `productivity` | Таймер фокуса со звуковым гармоническим колоколом через Web Audio API |
-| **Цитаты** | `quotes` | `entertainment` | Вдохновляющие высказывания мыслителей с копированием в буфер обмена в 1 клик |
-| **Системный монитор** | `systemMonitor` | `developer` | Мониторинг сети, батареи (Battery API), счетчика вкладок Chrome и памяти JS Heap |
-| **RSS Ридер** | `rssReader` | `news` | Лента новостей с режимами отображения (миниатюры, компактный, карточки) |
+| **Часы** | `clock` | `utilities` | Цифровые часы, часовые пояса, формат 12/24ч и `tabular-nums` |
+| **Поиск** | `search` | `utilities` | Мультипоисковая строка (Google, Yandex, DuckDuckGo, GitHub, Perplexity и др.) |
+| **Приветствие** | `greeting` | `hero` | Контекстное приветствие по времени суток и пользовательский статус |
+| **Прогресс года** | `yearProgress` | `hero` | Прогресс дня, недели, месяца, квартала и года |
+| **Погода** | `weather` | `utilities` | Почасовой прогноз на 24ч, 7-дневные термо-бары, атмосферные метрики (Open-Meteo) |
+| **Задачи и привычки** | `todo` | `productivity` | 4 вида (Список / Канбан / По срокам / Компакт), трекер привычек и 6 внешних трекеров |
+| **Входящие** | `inbox` | `productivity` | Быстрый захват и разбор входящих `Item` с клавиатурными шорткатами |
+| **Канбан-доски** | `kanban` | `productivity` | Полноценные доски с колонками, WIP-лимитами и виртуализацией списков |
+| **Дайджест** | `digest` | `news` | Утренний выпуск из локального кеша новостей и задач |
+| **Повестка и расписание** | `agenda` | `productivity` | Почасовой таймлайн дня, 7-дневная сетка недели, Google и Apple Calendar |
+| **Напоминания** | `reminders` | `productivity` | Напоминания с отсрочкой, пресетами времени и событиями календаря |
+| **Уведомления** | `notifications` | `productivity` | Центр уведомлений с фильтрами и контрактом транспорта под OpenStream Nexus |
+| **Заметки** | `notes` | `productivity` | Markdown-блокнот с предпросмотром и выбором гарнитуры |
+| **Быстрые ссылки** | `quickLinks` | `productivity` | Компактные плитки избранных сайтов с авто-фавиконками |
+| **Закладки** | `bookmarks` | `productivity` | Папки Chrome и пользовательские папки, модалка с кастомными иконками и Drag & Drop |
+| **Веб-фрейм** | `iframe` | `entertainment` | Безопасное встраивание веб-страниц в песочнице |
+| **Помодоро** | `pomodoro` | `productivity` | Таймер фокуса с циклом сессий и звуковым колоколом Web Audio API |
+| **Цитаты** | `quotes` | `entertainment` | Цитаты с копированием в 1 клик и автообновлением |
+| **Системный монитор** | `systemMonitor` | `developer` | Память JS Heap, батарея, статус сети и открытые вкладки |
+| **RSS Ридер** | `rssReader` | `news` | Единая лента / вкладки / категории, 7 режимов сортировки, метрики популярности, OPML |
+| **Nexus Chat** | `nexusChat` | `productivity` | Быстрый ИИ-чат с подключением к OpenStream Nexus / DashFlow Hub |
 
 ---
 
 ## 🚀 Быстрый старт
 
-### Установка в браузер (для пользователей)
+### Установка в Chrome / Chromium
+1. Соберите расширение командой `npm run build:chrome` (или распакуйте `.output/dashflow-4.3.0-chrome.zip`).
+2. Откройте `chrome://extensions/` и включите **«Режим разработчика»**.
+3. Нажмите **«Загрузить распакованное расширение»** и выберите `.output/chrome-mv3`.
 
-1. Скачайте архив или соберите проект командой `npm run build`.
-2. Откройте в Chrome страницу расширений: `chrome://extensions/`.
-3. Включите **«Режим разработчика»** (Developer mode) в правом верхнем углу.
-4. Нажмите **«Загрузить распакованное расширение»** (Load unpacked) и выберите папку `.output/chrome-mv3`.
-5. Откройте новую вкладку! 🎉
+### Установка в Firefox (`.xpi`)
+1. Соберите пакет командой `npm run zip:firefox:xpi` — файл появится в `.output/dashflow-4.3.0-firefox.xpi`.
+2. **Временная установка (обычный Firefox):** откройте `about:debugging#/runtime/this-firefox` → **«Загрузить временное дополнение…»** → выберите `.xpi`.
+3. **Постоянная установка (Firefox Developer Edition / Nightly / ESR / Zen / LibreWolf):** установите `xpinstall.signatures.required = false` в `about:config` и перетащите `.xpi` в окно браузера.
 
 ---
 
 ## 💻 Разработка
 
 ### Требования
-- **Node.js:** `>= 22.22.2` в ветке 22 для полного набора проверок
+- **Node.js:** `>= 22.22.2`
 - **npm:** `>= 10.0.0`
 
-### Установка зависимостей и запуск
+### Основные команды
 
 ```bash
-# Клонирование репозитория
-git clone https://github.com/your-username/dashflow.git
-cd dashflow
-
 # Установка зависимостей
 npm install
 
-# Запуск в режиме разработки с HMR (Hot Module Replacement)
+# Режим разработки с HMR (Chrome / Firefox)
 npm run dev
+npm run dev:firefox
 
-# Проверка типов TypeScript
-npx tsc --noEmit
-
-# Проверка линтером (ESLint 9)
+# Проверка типов, линтер и тесты (Vitest)
+npm run compile
 npm run lint
-
-# Запуск тестов (Vitest, 598 тестов)
 npm test
 
-# Сборка production bundle (Chrome & Firefox)
+# Сборка production-бандлов (Chrome & Firefox)
 npm run build:all
 
-# Упаковка релизных архивов в .output/
+# Упаковка релизных архивов (Chrome ZIP, Firefox ZIP + sources, Firefox XPI)
 npm run zip:all
+npm run zip:firefox:xpi
+
+# Проверка бюджета производительности (JS gzip <= 250 КБ, CSS gzip <= 30 КБ, zip <= 2 МБ)
+npm run perf:budget
 ```
 
-DashFlow Hub используется для необязательной синхронизации задач, заметок и досок с собственным сервером. Расширение работает и без Hub.
+### DashFlow Hub (опционально)
 
 ```bash
 npm run build:hub
@@ -124,7 +138,7 @@ npm run test:hub
 npm run start -w dashflow-hub
 ```
 
-Настройка адреса, сопряжение и резервное копирование SQLite описаны в [руководстве эксплуатации](docs/HUB_OPERATIONS.md). Для полного браузерного прогона `npm run test:e2e` сначала соберите расширение и Hub.
+Подробности настройки, сопряжения и бэкапов SQLite — в [docs/HUB_OPERATIONS.md](docs/HUB_OPERATIONS.md).
 
 ---
 
@@ -134,39 +148,40 @@ npm run start -w dashflow-hub
 | :--- | :--- |
 | `Ctrl + K` / `Cmd + K` | Открыть палитру команд (Command Palette) |
 | `/` | Сфокусировать строку поиска |
+| `Alt + N` | Быстрый захват (Quick Capture) |
 | `Alt + E` | Переключить режим редактирования сетки виджетов |
-| `Alt + A` | Открыть модальное окно добавления виджетов |
+| `Alt + A` | Открыть каталог добавления виджетов |
 | `Alt + S` | Открыть настройки дашборда |
 | `Esc` | Закрыть активное модальное окно / шторку / палитру |
 
 ---
 
-## 📚 Документация и эксплуатация (Production Ready)
+## 📚 Документация и эксплуатация
 
 ### Архитектура
-- [`docs/CORE_ARCHITECTURE.md`](docs/CORE_ARCHITECTURE.md) — ядро системы, жизненный цикл и хранилище.
-- [`docs/LAYOUT_AND_NAVIGATION_ARCHITECTURE.md`](docs/LAYOUT_AND_NAVIGATION_ARCHITECTURE.md) — архитектура Dual Mode, Hero Section и Floating Dock.
+- [`docs/CORE_ARCHITECTURE.md`](docs/CORE_ARCHITECTURE.md) — ядро системы, кроссбраузерная сборка и хранилище.
+- [`docs/ITEMS_ARCHITECTURE.md`](docs/ITEMS_ARCHITECTURE.md) — единая модель `Item`, команды и синхронизация.
+- [`docs/LAYOUT_AND_NAVIGATION_ARCHITECTURE.md`](docs/LAYOUT_AND_NAVIGATION_ARCHITECTURE.md) — пространства (Spaces), Hero Section и Floating Dock.
+- [`docs/THEME_ENGINE_ARCHITECTURE.md`](docs/THEME_ENGINE_ARCHITECTURE.md) — Tactical Precision UI, локальные шрифты и WCAG AA/AAA.
+- [`docs/WIDGET_CATALOG_ARCHITECTURE.md`](docs/WIDGET_CATALOG_ARCHITECTURE.md) — каталог 21 встроенного виджета и `WidgetShell`.
 - [`docs/AUDIO_ARCHITECTURE.md`](docs/AUDIO_ARCHITECTURE.md) — процедурный звуковой движок на Web Audio API.
-- [`docs/THEME_ENGINE_ARCHITECTURE.md`](docs/THEME_ENGINE_ARCHITECTURE.md) — цветовая математика, Glassmorphism токены и WCAG AAA.
-- [`docs/WIDGET_CATALOG_ARCHITECTURE.md`](docs/WIDGET_CATALOG_ARCHITECTURE.md) — архитектура 12 встроенных виджетов.
 - [`docs/SECURITY_ARCHITECTURE.md`](docs/SECURITY_ARCHITECTURE.md) — модель безопасности Manifest V3 и песочница iframe.
+- [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md) и [`docs/MCP_ARCHITECTURE.md`](docs/MCP_ARCHITECTURE.md) — коннекторы Hub и MCP-сервер.
 
-### Эксплуатация, надежность и релиз
-- [`docs/DEPLOYMENT_PROCEDURES.md`](docs/DEPLOYMENT_PROCEDURES.md) — регламент развертывания и публикация в Chrome Web Store и Mozilla AMO.
-- [`docs/ROLLBACK_STRATEGY.md`](docs/ROLLBACK_STRATEGY.md) — стратегия отката версий, emergency hotfixes и аварийный сброс.
-- [`docs/MONITORING.md`](docs/MONITORING.md) — стратегия наблюдаемости, In-App Web Vitals, Crash Logger и Circuit Breaker.
-- [`docs/SLO.md`](docs/SLO.md) — Service Level Objectives, показатели доступности и Error Budget.
-- [`docs/BACKUP_STRATEGY.md`](docs/BACKUP_STRATEGY.md) — стратегия резервного копирования и восстановления данных пользователя.
-- [`docs/INCIDENT_RESPONSE.md`](docs/INCIDENT_RESPONSE.md) — регламент реагирования на инциденты и классификация критичности (SEV-1 - SEV-3).
-- [`docs/COMPLIANCE_CHECKLIST.md`](docs/COMPLIANCE_CHECKLIST.md) — чеклист соответствия GDPR, CCPA, CWS и AMO.
+### Эксплуатация, надёжность и релиз
+- [`docs/DEPLOYMENT_PROCEDURES.md`](docs/DEPLOYMENT_PROCEDURES.md) — релиз в Chrome Web Store и Mozilla AMO.
+- [`docs/ROLLBACK_STRATEGY.md`](docs/ROLLBACK_STRATEGY.md) — стратегия отката и аварийный сброс.
+- [`docs/MONITORING.md`](docs/MONITORING.md) и [`docs/SLO.md`](docs/SLO.md) — наблюдаемость и SLO.
+- [`docs/PERFORMANCE_BASELINE.md`](docs/PERFORMANCE_BASELINE.md) — замеры производительности и бюджеты.
+- [`docs/BACKUP_STRATEGY.md`](docs/BACKUP_STRATEGY.md) — резервное копирование данных пользователя.
 
 ### Юридическая информация и изменения
-- [`PRIVACY.md`](PRIVACY.md) / [`PRIVACY_EN.md`](PRIVACY_EN.md) — политика конфиденциальности (RU / EN для Web Store).
-- [`TERMS_OF_SERVICE.md`](TERMS_OF_SERVICE.md) — условия использования сервиса.
-- [`docs/CHANGELOG.md`](docs/CHANGELOG.md) — история всех версий и релизов.
+- [`PRIVACY.md`](PRIVACY.md) / [`PRIVACY_EN.md`](PRIVACY_EN.md) — политика конфиденциальности (RU / EN).
+- [`TERMS_OF_SERVICE.md`](TERMS_OF_SERVICE.md) — условия использования.
+- [`docs/CHANGELOG.md`](docs/CHANGELOG.md) — полная история релизов.
 
 ---
 
 <div align="center">
-  <sub>DashFlow • Лицензия GPL-3.0</sub>
+  <sub>DashFlow v4.3.0 • Лицензия GPL-3.0</sub>
 </div>

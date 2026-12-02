@@ -27,6 +27,8 @@ describe('WidgetRegistry & Built-in Widgets', () => {
       'systemMonitor',
       'rssReader',
       'nexusChat',
+      'reminders',
+      'notifications',
     ];
 
     expect(all).toHaveLength(expectedIds.length);

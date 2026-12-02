@@ -56,7 +56,8 @@
 
 1. **Слой 1 — Структурные токены (не зависят от темы):**
    - Шкала `z-index`: `--z-base: 0`, `--z-card: 10`, `--z-raised: 20`, `--z-dropdown: 30`, `--z-sticky: 40`, `--z-overlay: 50`, `--z-modal: 60`, `--z-popover: 70`, `--z-toast: 80`.
-   - Шкала скруглений (`--radius-sm: 8px`, `--radius-md: 12px`, `--radius-lg: 16px`, `--radius-xl: 24px`, `--radius-full: 9999px`).
+   - Шкала скруглений: выбирается в `useThemeStore` (`sharp` по умолчанию — `2/4/6/8/10 px`, `soft`, `round`).
+   - Локальные шрифты (`src/styles/fonts.css`, `src/core/theme/fonts.ts`): `Sofia Sans` (по умолчанию), `Inter`, `Jura`, `IBM Plex Mono` (`tabular-nums`), `System UI` — без внешних CDN.
    - Тайминги анимаций (`--duration-fast: 150ms`, `--duration-normal: 200ms`, `--duration-slow: 250ms`, кривая `--ease-expo: cubic-bezier(0.16, 1, 0.3, 1)`). Все анимации отключены при `prefers-reduced-motion: reduce`.
    - Шкала отступов: целочисленные шаги Tailwind (0.5=2px, 1=4px, 2=8px, 3=12px, 4=16px, 6=24px, 8=32px, 12=48px, 16=64px).
 
