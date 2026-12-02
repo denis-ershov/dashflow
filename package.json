@@ -5,6 +5,9 @@
   "private": true,
   "type": "module",
   "license": "GPL-3.0-only",
+  "overrides": {
+    "cross-spawn": "^7.0.7"
+  },
   "keywords": [
     "dashboard",
     "newtab",
