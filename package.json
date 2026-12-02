@@ -25,6 +25,7 @@
     "zip": "wxt zip -b chrome",
     "zip:chrome": "wxt zip -b chrome",
     "zip:firefox": "wxt zip -b firefox",
+    "zip:firefox:xpi": "wxt zip -b firefox && node scripts/pack-firefox-xpi.mjs",
     "zip:all": "wxt zip -b chrome && wxt zip -b firefox",
     "compile": "tsc --noEmit",
     "lint": "eslint .",
