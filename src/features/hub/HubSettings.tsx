@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { browser } from 'wxt/browser';
 import {
   HUB_DEFAULT_ORIGIN,
@@ -51,9 +51,45 @@ export function HubSettings() {
   const status = useHubStatus();
   const [origin, setOrigin] = useState(HUB_DEFAULT_ORIGIN);
   const [code, setCode] = useState('');
+  const [nonDigitHint, setNonDigitHint] = useState(false);
+  const [copiedCommand, setCopiedCommand] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formIssue, setFormIssue] = useState<HubFailure | null>(null);
   const busyRef = useRef(false);
+  const copyTimerRef = useRef<number | undefined>(undefined);
+  const currentOrigin = extensionOrigin();
+  const pairCommandText = `${t('hub.pairCommand')} ${currentOrigin || t('hub.extensionOrigin')}`;
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current !== undefined) window.clearTimeout(copyTimerRef.current);
+    },
+    [],
+  );
+
+  const handleCodeChange = (raw: string) => {
+    const cleaned = raw.replace(/[\s-]+/gu, '');
+    if (/[^0-9]/u.test(cleaned)) {
+      setNonDigitHint(true);
+      return;
+    }
+    setNonDigitHint(false);
+    setCode(cleaned.slice(0, 6));
+  };
+
+  const copyPairCommand = () => {
+    if (!navigator.clipboard?.writeText) return;
+    void navigator.clipboard
+      .writeText(pairCommandText)
+      .then(() => {
+        setCopiedCommand(true);
+        if (copyTimerRef.current !== undefined) window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = window.setTimeout(() => setCopiedCommand(false), 2_000);
+      })
+      .catch(() => {
+        // Буфер обмена может быть недоступен в ограниченном контексте.
+      });
+  };
 
   const runControl = async (type: typeof HUB_DISCONNECT | typeof HUB_RETRY) => {
     if (busyRef.current) return;
@@ -205,16 +241,36 @@ export function HubSettings() {
               required
             />
           </label>
-          <div className="space-y-1">
-            <p className="text-xs text-fg-muted">{t('hub.pairInstructions')}</p>
-            <code className="block select-all break-all rounded-lg bg-canvas p-2 text-xs text-fg">
-              {t('hub.pairCommand')} {extensionOrigin() || t('hub.extensionOrigin')}
-            </code>
-            <p className="text-xs text-fg-muted">
-              {t('hub.extensionOrigin')}:{' '}
-              <code className="select-all">{extensionOrigin() || t('hub.extensionOrigin')}</code>
+          <div className="space-y-2">
+            <div className="space-y-1">
+              <p className="text-xs text-fg-muted">{t('hub.allowlistHint')}</p>
+              <p className="text-xs text-fg-muted">
+                {t('hub.extensionOrigin')}:{' '}
+                <code className="select-all break-all rounded bg-canvas px-1.5 py-0.5 text-fg">
+                  {currentOrigin || t('hub.extensionOrigin')}
+                </code>
+              </p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-xs text-fg-muted">{t('hub.pairInstructions')}</p>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <code className="block flex-1 select-all break-all rounded-lg bg-canvas p-2 text-xs text-fg">
+                  {pairCommandText}
+                </code>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="min-h-11 shrink-0"
+                  onClick={copyPairCommand}
+                >
+                  {copiedCommand ? t('hub.copied') : t('hub.copyCommand')}
+                </Button>
+              </div>
+            </div>
+            <p id="hub-code-help" className="text-xs text-fg-muted">
+              {t('hub.pairingHelp')}
             </p>
-            <p className="text-xs text-fg-muted">{t('hub.pairingHelp')}</p>
           </div>
           <label className="block space-y-1 text-xs font-medium text-fg" htmlFor="hub-code">
             <span>{t('hub.code')}</span>
@@ -223,16 +279,20 @@ export function HubSettings() {
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
+              placeholder="000000"
+              aria-describedby="hub-code-help"
               pattern="[0-9]{6}"
-              maxLength={6}
               value={code}
-              onChange={(event) =>
-                setCode(event.currentTarget.value.replace(/\D/gu, '').slice(0, 6))
-              }
+              onChange={(event) => handleCodeChange(event.currentTarget.value)}
               className="min-h-11 w-full rounded-lg border border-line bg-canvas px-3 font-mono text-base tracking-[0.3em] text-fg focus-visible:outline-2 focus-visible:outline-primary"
               required
             />
           </label>
+          {nonDigitHint && (
+            <p className="text-xs text-warning" role="status">
+              {t('hub.codeDigitsOnly')}
+            </p>
+          )}
           <Button type="submit" className="min-h-11 w-full" loading={busy} disabled={busy}>
             {t('hub.pair')}
           </Button>

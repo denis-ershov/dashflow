@@ -5,9 +5,6 @@
   "private": true,
   "type": "module",
   "license": "GPL-3.0-only",
-  "overrides": {
-    "cross-spawn": "^7.0.7"
-  },
   "keywords": [
     "dashboard",
     "newtab",
@@ -100,6 +97,7 @@
   "overrides": {
     "@vitejs/plugin-react": "^4.3.4",
     "adm-zip": "^0.6.0",
+    "cross-spawn": "^7.0.7",
     "tmp": "^0.2.6",
     "shell-quote": "^1.8.5",
     "tar": "^7.5.22"

@@ -141,4 +141,19 @@ describe('HubSettings', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Connect Hub' })).not.toBeInTheDocument();
   });
+
+  it('strips spaces and dashes from pasted 6-digit codes and warns on non-numeric tokens', () => {
+    render(<HubSettings />);
+    expect(screen.getByText(/DASHFLOW_HUB_EXTENSION_ORIGINS/u)).toBeInTheDocument();
+
+    const codeInput = screen.getByRole('textbox', { name: 'One-time code' });
+    fireEvent.change(codeInput, { target: { value: '123 456' } });
+    expect(codeInput).toHaveValue('123456');
+
+    fireEvent.change(codeInput, { target: { value: 'abc999def111' } });
+    expect(codeInput).toHaveValue('123456');
+    expect(
+      screen.getByText('Enter the 6-digit numeric code from the pair command, not a text token.'),
+    ).toBeInTheDocument();
+  });
 });
