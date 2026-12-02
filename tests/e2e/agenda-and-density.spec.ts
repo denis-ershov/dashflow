@@ -33,8 +33,10 @@ test('Inbox deadline appears in Agenda today and this week after reload', async 
   const scheduleDialog = page.getByRole('dialog', { name: 'Schedule' });
   await scheduleDialog.getByLabel('Date and time').fill(todayAtNoon);
   await scheduleDialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(scheduleDialog).toBeHidden();
 
   await page.keyboard.press('Control+k');
+  await expect(search).toBeVisible();
   await search.fill('Agenda');
   await page.getByRole('option', { name: /Add widget: Agenda/ }).click();
   const agenda = page.getByRole('region', { name: 'Agenda', exact: true });
