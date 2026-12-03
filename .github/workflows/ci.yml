@@ -97,6 +97,8 @@ jobs:
         with:
           name: dashflow-chrome-mv3
           path: .output/chrome-mv3/
+          include-hidden-files: true
+          if-no-files-found: error
           retention-days: 7
 
       - name: Upload Firefox Extension Artifact
@@ -104,6 +106,8 @@ jobs:
         with:
           name: dashflow-firefox-mv2
           path: .output/firefox-mv2/
+          include-hidden-files: true
+          if-no-files-found: error
           retention-days: 7
 
       - name: Upload Release Packages
@@ -114,6 +118,8 @@ jobs:
             .output/*.zip
             .output/*.xpi
             .output/dashflow-hub-*.tgz
+          include-hidden-files: true
+          if-no-files-found: error
           retention-days: 14
 
   publish-release:
